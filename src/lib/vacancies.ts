@@ -5,8 +5,9 @@ import { db } from "./db";
 import { isDatabaseUnavailable } from "./database-errors";
 import { publishedVacancies } from "./vacancy-public";
 
-// A missing database or unapplied additive migration must not break the homepage.
-export const publicVacancies = cache(async () => {
+// With no database configured, use bundled-site mode. Dynamic callers may also
+// tolerate outages or missing migrations; ISR callers must preserve failures.
+export const publicVacancies = cache(async (requireAvailable = false) => {
   if (!process.env.DATABASE_URL_POOLED) return null;
   try {
     const rows = await db.vacancy.findMany({
@@ -20,6 +21,10 @@ export const publicVacancies = cache(async () => {
     });
     return publishedVacancies(rows);
   } catch (error) {
+    // A cached page must fail regeneration on an outage so ISR preserves its
+    // last successful snapshot instead of caching "no opportunities".
+    // Dynamic career pages retain their existing graceful fallback.
+    if (requireAvailable) throw error;
     if (
       isDatabaseUnavailable(error) ||
       (error instanceof Prisma.PrismaClientKnownRequestError &&

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { publicVacancies } from "@/lib/vacancies";
 
 export async function VacanciesSection() {
-  const vacancies = await publicVacancies();
+  const vacancies = await publicVacancies(true);
   const count = vacancies?.filter((v) => v.open).length ?? 0;
   return <section id="vacancies" className="section-band">
     <div className="section-wrap section-space careers-intro">

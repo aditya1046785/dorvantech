@@ -14,7 +14,10 @@ import {
 import { siteContent } from "@/content/site";
 import { Check, Code2, Layers3, Handshake } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+// Prerender once per deployment, then serve cached HTML/RSC on Vercel.
+// Admin mutations already invalidate "/". The interval also refreshes vacancy
+// deadlines and database changes made outside the admin, on the next visit.
+export const revalidate = 300;
 export default function HomePage() {
   return (
     <InquiryProvider>
