@@ -44,36 +44,54 @@ export function GlassScene() {
       const w = host.clientWidth,
         h = host.clientHeight;
       renderer.setSize(w, h);
-      camera.aspect = w / h;
+      camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
+      wake();
     });
     resize.observe(host);
-    let visible = true;
+    let visible = false;
     const observer = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
+      wake();
     });
     observer.observe(host);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+    let lastDraw = 0;
     const tick = () => {
-      frame = requestAnimationFrame(tick);
+      frame = 0;
       if (!visible || document.hidden) return;
+      const now = performance.now();
+      if (!reduced.matches && now - lastDraw < 1000 / 30) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
       if (!reduced.matches) {
-        group.rotation.y += 0.003;
-        group.rotation.z += 0.001;
+        group.rotation.y += 0.006;
+        group.rotation.z += 0.002;
       }
       renderer.render(scene, camera);
+      if (!reduced.matches) frame = requestAnimationFrame(tick);
     };
-    tick();
+    const wake = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (visible && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange", wake);
+    reduced.addEventListener("change", wake);
     return () => {
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", wake);
+      reduced.removeEventListener("change", wake);
       resize.disconnect();
       observer.disconnect();
       geometry.dispose();
       cubeGeo.dispose();
       material.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, []);

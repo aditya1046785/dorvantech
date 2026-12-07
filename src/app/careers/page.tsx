@@ -1,7 +1,7 @@
 import { applicationsEnabled } from "@/lib/recruitment-config";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { publicVacancies } from "@/lib/vacancies";
+import { browseVacancies } from "@/lib/vacancies";
 import { deadlineLabel, workMode } from "@/lib/vacancy-public";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 export default async function Careers() {
   const accepting = applicationsEnabled();
-  const vacancies = await publicVacancies();
+  const vacancies = await browseVacancies();
   const open = vacancies?.filter((v) => v.open) ?? [];
   return (
     <main id="main" className="section-wrap careers-page">

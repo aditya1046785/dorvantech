@@ -1,7 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { Menu, X } from "lucide-react";
+
+function NavigationHint() {
+  const { pending } = useLinkStatus();
+  return (
+    <span className="navigation-hint" role="status">
+      {pending ? "Loading…" : ""}
+    </span>
+  );
+}
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -31,7 +40,6 @@ export function Header() {
       <header className="site-header">
         <div className="section-wrap header-inner">
           <Link href="/" className="wordmark" aria-label="DORVANTECH home">
-            
             DORVANTECH<span className="brand-period">.</span>
           </Link>
           <button
@@ -60,7 +68,10 @@ export function Header() {
                 {label}
               </Link>
             ))}
-            <Link href="/careers" onClick={() => setOpen(false)}>Vacancies</Link>
+            <Link href="/careers" onClick={() => setOpen(false)}>
+              Vacancies
+              <NavigationHint />
+            </Link>
             <Link
               className="action action-small"
               href="/#contact"

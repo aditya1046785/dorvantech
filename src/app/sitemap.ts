@@ -1,10 +1,10 @@
-import { publicVacancies } from "@/lib/vacancies";
+import { browseVacancies } from "@/lib/vacancies";
 import type { MetadataRoute } from "next";
 import { publicProjects } from "@/lib/projects";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://dorvantech.in";
-  const [projects, vacancies] = await Promise.all([publicProjects(), publicVacancies()]);
+  const [projects, vacancies] = await Promise.all([publicProjects(), browseVacancies()]);
   return [
     { url: base },
     { url: `${base}/work` },

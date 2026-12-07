@@ -1,12 +1,12 @@
 import LegacyCase, { legacyMetadata } from "@/components/LegacyCase";
 import { notFound } from "next/navigation";
-import { publicProjects } from "@/lib/projects";
+import { publicProject } from "@/lib/projects";
 import { CaseContent } from "@/components/ManagedProjects";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 export const dynamic = "force-dynamic";
 async function find(slug: string) {
-  const p = (await publicProjects())?.find((p) => p.slug === slug);
+  const p = await publicProject(slug);
   if (!p) notFound();
   return p;
 }
@@ -15,7 +15,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  if (!process.env.DATABASE_URL) return legacyMetadata({ params });
+  if (!process.env.DATABASE_URL_POOLED) return legacyMetadata({ params });
   const { content: c } = await find((await params).slug);
   return {
     title: `${c.seoTitle || c.title} | DORVANTECH`,
@@ -27,7 +27,7 @@ export default async function Case({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  if (!process.env.DATABASE_URL) return <LegacyCase params={params} />;
+  if (!process.env.DATABASE_URL_POOLED) return <LegacyCase params={params} />;
   const p = await find((await params).slug);
   return (
     <>

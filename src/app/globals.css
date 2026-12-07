@@ -1801,3 +1801,8 @@ h2 span {
   gap: 24px;
   margin-top: 48px;
 }
+
+/* Fixed-size navigation feedback avoids shifting the navbar on slow networks. */
+.main-nav a:has(.navigation-hint) { position: relative; }
+.navigation-hint { position: absolute; top: 100%; left: 0; font-size: 0.65rem; white-space: nowrap; }
+.loading-placeholder { height: 16rem; margin-top: 2rem; border: 1px solid var(--mist, #dfe4ea); border-radius: 1rem; background: rgba(128, 146, 170, 0.08); }

@@ -65,6 +65,10 @@ export function InquiryForm() {
     }
   }, [selectedService]);
 
+  useEffect(() => {
+    if (isSuccess) successRef.current?.focus();
+  }, [isSuccess]);
+
   const validateField = (name: string, value: string): string | undefined => {
     if (name === "name") {
       if (!value.trim() || value.trim().length < 2 || value.length > 100) {
@@ -146,9 +150,7 @@ export function InquiryForm() {
       }
 
       setIsSuccess(true);
-      setTimeout(() => {
-        successRef.current?.focus();
-      }, 50);
+
     } catch {
       setServerError(true);
     } finally {

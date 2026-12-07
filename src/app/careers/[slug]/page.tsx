@@ -4,13 +4,13 @@ import { recruitmentReadiness } from "@/lib/recruitment-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { publicVacancies } from "@/lib/vacancies";
+import { browseVacancies } from "@/lib/vacancies";
 import { deadlineLabel, workMode } from "@/lib/vacancy-public";
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 async function getVacancy(params: Props["params"]) {
   const { slug } = await params;
-  const vacancy = (await publicVacancies())?.find((v) => v.slug === slug);
+  const vacancy = (await browseVacancies())?.find((v) => v.slug === slug);
   if (!vacancy) notFound();
   return vacancy;
 }

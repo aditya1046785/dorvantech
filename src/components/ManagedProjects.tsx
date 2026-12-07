@@ -188,9 +188,13 @@ export function ProjectCard({ project: p, large = false }: {
 }
 
 export async function ManagedProjects() {
-  const projects = await publicProjects();
+  const [projects, settings] = await Promise.all([
+    publicProjects(),
+    process.env.DATABASE_URL_POOLED
+      ? db.siteSettings.findUnique({ where: { id: "site" } })
+      : null,
+  ]);
   if (projects === null) return <LegacyWork />;
-  const settings = await db.siteSettings.findUnique({ where: { id: "site" } });
   const { visible, featured } = selectHomepageProjects(projects, settings?.featuredId);
   if (!visible.length) return null;
   return (

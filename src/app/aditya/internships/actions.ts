@@ -1,6 +1,6 @@
 "use server";
 import { applicationsEnabled } from "@/lib/recruitment-config";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -112,12 +112,14 @@ export async function saveVacancy(
       error: error instanceof Error ? error.message : "Unable to save.",
     };
   }
+  updateTag("public-vacancies");
   for (const path of [
     "/aditya/internships",
     `/aditya/internships/${savedId}`,
     `/aditya/internships/${savedId}/preview`,
     "/",
     "/careers",
+    "/sitemap.xml",
     `/careers/${slug.data}`,
   ])
     revalidatePath(path);

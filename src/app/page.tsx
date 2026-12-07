@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { VacanciesSection } from "@/components/VacanciesSection";
 import { ManagedProjects } from "@/components/ManagedProjects";
 import Link from "next/link";
@@ -75,7 +76,9 @@ export default function HomePage() {
           </div>
         </div>
 
-        <ManagedProjects />
+        <Suspense fallback={<section id="work" className="section-wrap section-space" aria-busy="true"><p role="status">Loading selected work…</p></section>}>
+          <ManagedProjects />
+        </Suspense>
 
         <section id="services" className="section-band">
           <div className="section-wrap section-space">
@@ -210,7 +213,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <VacanciesSection />
+        <Suspense fallback={<section id="vacancies" className="section-wrap section-space" aria-busy="true"><p role="status">Loading opportunities…</p></section>}>
+          <VacanciesSection />
+        </Suspense>
 
         <section id="faq" className="section-wrap section-space faq-layout">
           <div>

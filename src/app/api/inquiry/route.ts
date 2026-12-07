@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Resend } from 'resend';
+import { boundedJson, JsonBodyError } from '@/lib/bounded-json';
+import { SlidingWindowLimiter } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 
-// In-memory rate limiting map: IP -> timestamp array
-const rateLimitMap = new Map<string, number[]>();
+// Bounded per-process limiter. Expired IPs are removed without background timers.
+const rateLimiter = new SlidingWindowLimiter(5, 3_600_000);
 
 const ALLOWED_SERVICES = [
   'website',
@@ -32,29 +34,26 @@ const inquirySchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const json = await req.json();
+    const json = await boundedJson(req);
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
+      return NextResponse.json({ ok: false }, { status: 400 });
+    }
+    const input = json as Record<string, unknown>;
 
     // 1. Silent rejection checks (Honeypot + Bot timing < 3000ms)
-    if (json.company_website && json.company_website.trim().length > 0) {
+    if (typeof input.company_website === 'string' && input.company_website.trim().length > 0) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
-    if (typeof json.startedAt === 'number' && Date.now() - json.startedAt < 3000) {
+    if (typeof input.startedAt === 'number' && Date.now() - input.startedAt < 3000) {
       return NextResponse.json({ ok: true }, { status: 200 });
     }
 
     // 2. Rate limiting check (5 requests per hour by IP)
     const forwardedHeader = req.headers.get('x-forwarded-for');
     const ip = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '127.0.0.1';
-    const now = Date.now();
-    const oneHourAgo = now - 3600000;
-
-    const timestamps = (rateLimitMap.get(ip) || []).filter((time) => time > oneHourAgo);
-
-    if (timestamps.length >= 5) {
+    if (!rateLimiter.allow(ip.slice(0, 128))) {
       return NextResponse.json({ ok: false }, { status: 429 });
     }
-    timestamps.push(now);
-    rateLimitMap.set(ip, timestamps);
 
     // 3. Schema Validation
     const parsed = inquirySchema.safeParse(json);
@@ -110,7 +109,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ ok: true }, { status: 200 });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ ok: false }, { status: error instanceof JsonBodyError ? error.status : 500 });
   }
 }

@@ -1,7 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { randomBytes } from "node:crypto";
 import { verify, hash } from "@node-rs/argon2";
 import { TOTP, Secret } from "otpauth";
@@ -109,6 +109,7 @@ export async function logout() {
   redirect("/aditya");
 }
 function refresh(slug?: string) {
+  updateTag("public-projects");
   revalidatePath("/");
   revalidatePath("/work");
   revalidatePath("/sitemap.xml");
