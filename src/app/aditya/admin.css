@@ -406,3 +406,6 @@
 .recruitment-checkbox { display:flex !important; align-items:flex-start; gap:12px; }
 .admin-root .recruitment-checkbox input { width:20px; min-height:20px; margin-top:4px; flex-shrink:0; }
 .recruitment-danger { border:1px solid #c96c6c; }
+
+.adm-sidebar nav a[aria-current="page"] { background: #e8eeff; color: #2448b8; }
+.adm-loading { padding: 2rem; min-height: 50vh; }

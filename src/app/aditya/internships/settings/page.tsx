@@ -1,8 +1,7 @@
 import { adminDate } from "@/lib/applicant-schema";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell } from "@/components/admin/Shell";
 import {
   RecruitmentSettingsForm,
   StorageCheckForm,
@@ -12,7 +11,7 @@ import {
   recruitmentReadiness,
   recruitmentRequirements,
 } from "@/lib/recruitment-config";
-import { retentionCutoff } from "@/lib/recruitment-lifecycle-schema";
+import { adminRecruitmentHealth } from "@/lib/admin-data";
 export const dynamic = "force-dynamic";
 export default async function RecruitmentSettings() {
   await requireOwner();
@@ -21,33 +20,10 @@ export default async function RecruitmentSettings() {
     where: { id: "recruitment" },
   });
   const days = policy?.retentionDays ?? 180;
-  const due = await db.application.count({
-    where: {
-      status: { in: ["SELECTED", "REJECTED", "WITHDRAWN"] },
-      finalizedAt: { lte: retentionCutoff(days) },
-    },
-  });
-  const [emailProblems, queuedDeletions, lastJob] = await Promise.all([
-    db.confirmationEmail.count({
-      where: {
-        OR: [
-          { status: "NEEDS_REVIEW" },
-          {
-            deliveryStatus: {
-              in: ["BOUNCED", "FAILED", "SUPPRESSED", "COMPLAINED"],
-            },
-          },
-        ],
-      },
-    }),
-    db.resumeObject.count({ where: { deleteAfter: { not: null } } }),
-    db.auditLog.findFirst({
-      where: { action: "RECRUITMENT_JOB_COMPLETED" },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const { due, emailProblems, queuedDeletions, lastJob } =
+    await adminRecruitmentHealth(days);
   return (
-    <Shell>
+    <>
       <Link href="/aditya/internships">Back to internships</Link>
       <h1>Recruitment settings</h1>
       <section className="adm-glass">
@@ -113,6 +89,6 @@ export default async function RecruitmentSettings() {
           request.
         </p>
       </section>
-    </Shell>
+    </>
   );
 }

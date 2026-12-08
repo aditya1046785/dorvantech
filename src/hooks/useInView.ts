@@ -1,6 +1,18 @@
-'use client';
+"use client";
 
-import { useEffect, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from "react";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(callback: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
 
 interface UseInViewOptions {
   threshold?: number;
@@ -9,20 +21,20 @@ interface UseInViewOptions {
 
 export function useInView(
   ref: RefObject<HTMLElement | null>,
-  options: UseInViewOptions = {}
+  options: UseInViewOptions = {},
 ): boolean {
   const { threshold = 0.4, once = true } = options;
   const [isInView, setIsInView] = useState(false);
 
+  const reduced = useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => false,
+  );
+
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-
-    // Respect user reduced-motion preference immediately
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setIsInView(true);
-      return;
-    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -35,7 +47,7 @@ export function useInView(
           setIsInView(false);
         }
       },
-      { threshold }
+      { threshold },
     );
 
     observer.observe(element);
@@ -45,5 +57,5 @@ export function useInView(
     };
   }, [ref, threshold, once]);
 
-  return isInView;
+  return reduced || isInView;
 }

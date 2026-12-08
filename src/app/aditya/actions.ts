@@ -10,7 +10,13 @@ import { db } from "@/lib/db";
 import { isDatabaseUnavailable } from "@/lib/database-errors";
 import { decrypt, digest, requireOwner } from "@/lib/auth";
 import { contentSchema, slugSchema } from "@/lib/project-schema";
-export type Result = { error?: string; success?: string; id?: string };
+import { writeProject } from "@/lib/project-write";
+export type Result = {
+  error?: string;
+  success?: string;
+  id?: string;
+  version?: number;
+};
 export async function login(_: Result, form: FormData): Promise<Result> {
   if (!process.env.DATABASE_URL_POOLED)
     return { error: "Database setup is required. See the setup guide." };
@@ -133,49 +139,21 @@ export async function saveProject(_: Result, f: FormData): Promise<Result> {
     const data = contentSchema.parse(raw);
     const slug = slugSchema.parse(f.get("slug"));
     const homepage = f.get("homepage") === "on";
-    const saved = await db.$transaction(async (tx) => {
-      if (id) {
-        const current = await tx.project.findUniqueOrThrow({ where: { id } });
-        if (current.published && current.slug !== slug)
-          throw Error("Published slugs cannot change.");
-        const result = await tx.project.updateMany({
-          where: { id, version: Number(f.get("version")) },
-          data: {
-            slug,
-            draft: data,
-            homepage,
-            version: { increment: 1 },
-            ...(mode === "publish"
-              ? { published: data, status: "PUBLISHED" }
-              : {}),
-          },
-        });
-        if (!result.count)
-          throw Error(
-            "This project changed in another tab. Reload before saving.",
-          );
-      } else {
-        const last = await tx.project.aggregate({ _max: { position: true } });
-        const p = await tx.project.create({
-          data: {
-            slug,
-            draft: data,
-            homepage,
-            position: (last._max.position ?? -1) + 1,
-            ...(mode === "publish"
-              ? { published: data, status: "PUBLISHED" }
-              : {}),
-          },
-        });
-        await tx.auditLog.create({ data: { action: mode, projectId: p.id } });
-        return p;
-      }
-      await tx.auditLog.create({ data: { action: mode, projectId: id } });
-      return tx.project.findUniqueOrThrow({ where: { id } });
+    if (!["save", "publish"].includes(mode))
+      return { error: "Unknown action." };
+    const saved = await writeProject({
+      id,
+      version: Number(f.get("version")),
+      slug,
+      content: data,
+      homepage,
+      publish: mode === "publish",
     });
     refresh(slug);
+    revalidatePath(`/aditya/projects/${saved.id}`);
     return {
       id: saved.id,
+      version: saved.version,
       success: `${mode === "publish" ? "Published" : "Draft saved"}.`,
       ...(!id
         ? {
@@ -184,8 +162,19 @@ export async function saveProject(_: Result, f: FormData): Promise<Result> {
         : {}),
     };
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      (e.code === "P2002" || (e.code === "P2010" && e.meta?.code === "23505"))
+    )
       return { error: "That slug is already in use." };
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError ||
+      isDatabaseUnavailable(e)
+    )
+      return {
+        error:
+          "The database could not complete the save. Your changes are still here. Please try again.",
+      };
     return {
       error:
         e instanceof Error
@@ -198,7 +187,7 @@ export async function projectAction(f: FormData) {
   await requireOwner();
   const id = String(f.get("id"));
   const intent = String(f.get("intent"));
-  await db.$transaction(async (tx) => {
+  const slug = await db.$transaction(async (tx) => {
     const p = await tx.project.findUniqueOrThrow({ where: { id } });
     if (intent === "feature") {
       if (p.status !== "PUBLISHED" || !p.homepage)
@@ -240,23 +229,26 @@ export async function projectAction(f: FormData) {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(914220)`;
       const list = await tx.project.findMany({
         orderBy: [{ position: "asc" }, { id: "asc" }],
+        select: { id: true },
       });
       const index = list.findIndex((r) => r.id === id);
       const target = index + (intent === "up" ? -1 : 1);
       if (target >= 0 && target < list.length) {
         [list[index], list[target]] = [list[target], list[index]];
-        for (let i = 0; i < list.length; i++)
-          await tx.project.update({
-            where: { id: list[i].id },
-            data: { position: i },
-          });
+        // Normalize ordering in one round trip instead of one UPDATE per project.
+        await tx.$executeRaw`
+          UPDATE "Project" AS project
+          SET "position" = ordering.position, "updatedAt" = CURRENT_TIMESTAMP
+          FROM (VALUES ${Prisma.join(list.map((item, index) => Prisma.sql`(${item.id}, ${index}::integer)`))}) AS ordering(id, position)
+          WHERE project.id = ordering.id
+            AND project.position IS DISTINCT FROM ordering.position
+        `;
       }
     }
     await tx.auditLog.create({ data: { action: intent, projectId: id } });
+    return p.slug;
   });
-  refresh();
-  const p = await db.project.findUnique({ where: { id } });
-  if (p) refresh(p.slug);
+  refresh(slug);
 }
 export async function changePassword(_: Result, f: FormData): Promise<Result> {
   await requireOwner();

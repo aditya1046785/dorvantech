@@ -1,16 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link, { useLinkStatus } from "next/link";
+import Link from "@/components/NavigationLink";
 import { Menu, X } from "lucide-react";
-
-function NavigationHint() {
-  const { pending } = useLinkStatus();
-  return (
-    <span className="navigation-hint" role="status">
-      {pending ? "Loading…" : ""}
-    </span>
-  );
-}
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -70,7 +61,6 @@ export function Header() {
             ))}
             <Link href="/careers" onClick={() => setOpen(false)}>
               Vacancies
-              <NavigationHint />
             </Link>
             <Link
               className="action action-small"

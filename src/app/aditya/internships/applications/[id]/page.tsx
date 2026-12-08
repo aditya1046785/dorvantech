@@ -1,10 +1,9 @@
 import { deliveryLabel } from "@/lib/recruitment-lifecycle-schema";
 import { deadlineLabel, workMode } from "@/lib/vacancy-public";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell } from "@/components/admin/Shell";
 import {
   ApplicantEmailForm,
   ApplicantDeleteForm,
@@ -33,10 +32,13 @@ export default async function ApplicantDetails({
 }) {
   await requireOwner();
   const { id } = await params;
-  const application = await db.application.findUnique({
-    where: { id },
-    include: { resume: true, revision: true, confirmation: true },
-  });
+  const [application, activityCount] = await Promise.all([
+    db.application.findUnique({
+      where: { id },
+      include: { resume: true, revision: true, confirmation: true },
+    }),
+    db.applicationActivity.count({ where: { applicationId: id } }),
+  ]);
   if (!application) notFound();
   const raw =
     application.answers &&
@@ -48,9 +50,6 @@ export default async function ApplicantDetails({
   for (const key of Object.keys(answers) as (keyof ApplicationAnswers)[])
     if (typeof raw[key] === "string") answers[key] = raw[key] as string;
   const vacancy = vacancySchema.safeParse(application.revision.content);
-  const activityCount = await db.applicationActivity.count({
-    where: { applicationId: id },
-  });
   const requested = Number((await searchParams).history ?? 1);
   const historyPage =
     Number.isSafeInteger(requested) && requested > 0
@@ -64,7 +63,7 @@ export default async function ApplicantDetails({
   });
   const email = application.confirmation;
   return (
-    <Shell>
+    <>
       <Link href="/aditya/internships/applications">All applicants</Link>
       <header className="adm-heading">
         <div>
@@ -315,6 +314,6 @@ export default async function ApplicantDetails({
         </nav>
         <p>Application received {adminDate(application.createdAt)}.</p>
       </section>
-    </Shell>
+    </>
   );
 }

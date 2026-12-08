@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { SectionHeading } from '@/components/SectionHeading';
 import { WorkShowcase } from '@/components/WorkShowcase';

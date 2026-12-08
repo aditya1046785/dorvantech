@@ -1803,6 +1803,18 @@ h2 span {
 }
 
 /* Fixed-size navigation feedback avoids shifting the navbar on slow networks. */
-.main-nav a:has(.navigation-hint) { position: relative; }
-.navigation-hint { position: absolute; top: 100%; left: 0; font-size: 0.65rem; white-space: nowrap; }
+/* Click feedback stays outside layout, including on slow or cold routes. */
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 10000;
+  pointer-events: none;
+  background: #3157d5;
+  animation: navigation-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes navigation-pulse { to { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .navigation-progress { animation: none; } }
 .loading-placeholder { height: 16rem; margin-top: 2rem; border: 1px solid var(--mist, #dfe4ea); border-radius: 1rem; background: rgba(128, 146, 170, 0.08); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

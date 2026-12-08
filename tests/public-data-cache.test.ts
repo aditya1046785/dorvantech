@@ -64,10 +64,11 @@ test("published caches reuse queries, expire deadlines, invalidate edits, and ke
       assert.equal(calls, 3);
       invalidate('public-vacancies');
       failure = new Prisma.PrismaClientKnownRequestError('offline', { code:'P1001', clientVersion:'6' });
+      await assert.rejects(browseVacancies(true), error => error === failure, 'ISR must preserve its previous snapshot on failure');
       assert.equal(await browseVacancies(), null);
       failure = undefined;
       assert.equal((await browseVacancies()).length, 1, 'outage must not be cached');
-      assert.equal(calls, 5);
+      assert.equal(calls, 6);
       assert.ok((await publicProjects())[0].updatedAt instanceof Date);
       await publicProjects();
       assert.equal(projectCalls, 1);

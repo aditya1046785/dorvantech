@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { retentionSchema } from "@/lib/recruitment-lifecycle-schema";
@@ -39,6 +39,7 @@ export async function saveRetention(
         data: { action: "RECRUITMENT_RETENTION_UPDATED" },
       });
     });
+    updateTag("admin-recruitment");
     revalidatePath("/aditya/internships/settings");
     return { success: "Retention settings saved.", version: version + 1 };
   } catch (error) {

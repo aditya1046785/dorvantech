@@ -22,7 +22,6 @@ interface SchematicFrameProps {
 
 export function SchematicFrame({
   variant,
-  caption,
   imageSrc,
   alt,
   className = '',

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { LegacyWork } from "./LegacyWork";
 import { ProductVisual } from "./ProductVisual";
 import { publicProjects } from "@/lib/projects";

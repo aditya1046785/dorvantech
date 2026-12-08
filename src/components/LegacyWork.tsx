@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { ProductVisual } from "./ProductVisual";
 import { siteContent } from "@/content/site";
 export function LegacyWork() {

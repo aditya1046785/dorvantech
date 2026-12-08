@@ -1,6 +1,6 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell } from "@/components/admin/Shell";
 import { PasswordForm } from "@/components/admin/Forms";
 import { revokeSessions } from "../actions";
 export default async function Security() {
@@ -12,7 +12,7 @@ export default async function Security() {
     },
   });
   return (
-    <Shell>
+    <>
       <h1>Security</h1>
       <section className="adm-glass">
         <h2>Change password</h2>
@@ -22,13 +22,13 @@ export default async function Security() {
         <h2>Sessions</h2>
         <p>{count} active session(s). Two-factor authentication is enabled.</p>
         <form action={revokeSessions}>
-          <button className="adm-primary">Sign out all devices</button>
+          <SubmitButton className="adm-primary">Sign out all devices</SubmitButton>
         </form>
         <p>
           To reset your authenticator, use the private owner setup command on
           the server. It revokes all sessions.
         </p>
       </section>
-    </Shell>
+    </>
   );
 }

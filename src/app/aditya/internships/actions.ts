@@ -41,71 +41,67 @@ export async function saveVacancy(
   let savedId = id;
   let version = 1;
   try {
-    await db.$transaction(async (tx) => {
-      const current = id
-        ? await tx.vacancy.findUnique({ where: { id } })
-        : null;
-      if (id && !current) throw Error("Vacancy not found.");
-      if (current && current.version !== Number(form.get("version")))
-        throw Error(
-          "This vacancy changed in another tab. Reload before saving.",
-        );
-      if (current?.published && current.slug !== slug.data)
-        throw Error("The URL cannot change after publication.");
-      if (!current && !["save", "publish"].includes(intent))
-        throw Error("Save the vacancy first.");
-      if (current?.status === "ARCHIVED" && intent !== "restore")
-        throw Error("Restore this vacancy before editing.");
-      if (intent === "restore" && current?.status !== "ARCHIVED")
-        throw Error("Only archived vacancies can be restored.");
-      if (intent === "close" && current?.status !== "PUBLISHED")
-        throw Error("Only published vacancies can be closed.");
-      const status =
-        intent === "publish"
-          ? "PUBLISHED"
-          : intent === "close"
-            ? "CLOSED"
-            : intent === "archive"
-              ? "ARCHIVED"
-              : intent === "restore"
-                ? "DRAFT"
-                : (current?.status ?? "DRAFT");
-      const revision =
-        (current?.publishedRevision ?? 0) + (intent === "publish" ? 1 : 0);
-      const data = {
-        slug: slug.data,
-        draft: parsed.data,
-        status,
-        ...(intent === "publish"
-          ? { published: parsed.data, publishedRevision: revision }
-          : {}),
-      };
-      if (current) {
-        const result = await tx.vacancy.updateMany({
+    const current = id ? await db.vacancy.findUnique({ where: { id } }) : null;
+    if (id && !current) throw Error("Vacancy not found.");
+    if (current && current.version !== Number(form.get("version")))
+      throw Error("This vacancy changed in another tab. Reload before saving.");
+    if (current?.published && current.slug !== slug.data)
+      throw Error("The URL cannot change after publication.");
+    if (!current && !["save", "publish"].includes(intent))
+      throw Error("Save the vacancy first.");
+    if (current?.status === "ARCHIVED" && intent !== "restore")
+      throw Error("Restore this vacancy before editing.");
+    if (intent === "restore" && current?.status !== "ARCHIVED")
+      throw Error("Only archived vacancies can be restored.");
+    if (intent === "close" && current?.status !== "PUBLISHED")
+      throw Error("Only published vacancies can be closed.");
+    const status =
+      intent === "publish"
+        ? "PUBLISHED"
+        : intent === "close"
+          ? "CLOSED"
+          : intent === "archive"
+            ? "ARCHIVED"
+            : intent === "restore"
+              ? "DRAFT"
+              : (current?.status ?? "DRAFT");
+    const revision =
+      (current?.publishedRevision ?? 0) + (intent === "publish" ? 1 : 0);
+    const data = {
+      slug: slug.data,
+      draft: parsed.data,
+      status,
+      ...(intent === "publish"
+        ? { published: parsed.data, publishedRevision: revision }
+        : {}),
+    };
+    const revisionWrite =
+      intent === "publish"
+        ? { revisions: { create: { revision, content: parsed.data } } }
+        : {};
+    // The version predicate protects the read/modify/write race. Prisma nested
+    // writes commit the published snapshot and immutable revision together.
+    const saved = current
+      ? await db.vacancy.update({
           where: { id, version: current.version },
-          data: { ...data, version: { increment: 1 } },
+          data: { ...data, version: { increment: 1 }, ...revisionWrite },
+          select: { id: true, version: true },
+        })
+      : await db.vacancy.create({
+          data: { ...data, ...revisionWrite },
+          select: { id: true, version: true },
         });
-        if (!result.count)
-          throw Error(
-            "This vacancy changed in another tab. Reload before saving.",
-          );
-        version = current.version + 1;
-      } else {
-        const created = await tx.vacancy.create({ data });
-        savedId = created.id;
-      }
-      if (intent === "publish")
-        await tx.vacancyRevision.create({
-          data: { vacancyId: savedId, revision, content: parsed.data },
-        });
-    });
+    savedId = saved.id;
+    version = saved.version;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       return {
         error:
           error.code === "P2002"
             ? "That URL is already in use. Choose another slug."
-            : "Unable to save. Please try again.",
+            : error.code === "P2025"
+              ? "This vacancy changed in another tab. Reload before saving."
+              : "Unable to save. Your changes are still here. Please try again.",
       };
     }
     return {
@@ -113,6 +109,7 @@ export async function saveVacancy(
     };
   }
   updateTag("public-vacancies");
+  updateTag("admin-recruitment");
   for (const path of [
     "/aditya/internships",
     `/aditya/internships/${savedId}`,

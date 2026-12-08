@@ -2,7 +2,7 @@ import { session } from "@/lib/auth";
 import { vacancyApplicationMode } from "@/lib/recruitment-readiness";
 import { recruitmentReadiness } from "@/lib/recruitment-config";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { browseVacancies } from "@/lib/vacancies";
 import { deadlineLabel, workMode } from "@/lib/vacancy-public";

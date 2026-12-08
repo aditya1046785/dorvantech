@@ -1,10 +1,11 @@
-import Link from "next/link";
+import Form from "next/form";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import Link from "@/components/NavigationLink";
 import { session } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { contentSchema } from "@/lib/project-schema";
 import { LoginForm } from "@/components/admin/Forms";
 import { GlassScene } from "@/components/admin/GlassScene";
-import { Shell } from "@/components/admin/Shell";
 import { projectAction } from "./actions";
 export const dynamic = "force-dynamic";
 export default async function Dashboard({
@@ -32,17 +33,31 @@ export default async function Dashboard({
       </main>
     );
   const { q = "", status = "" } = await searchParams;
-  const all = await db.project.findMany({
-    orderBy: [{ position: "asc" }, { id: "asc" }],
-  });
-  const settings = await db.siteSettings.findUnique({ where: { id: "site" } });
+  const [all, settings] = await Promise.all([
+    db.project.findMany({
+      orderBy: [{ position: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        slug: true,
+        status: true,
+        draft: true,
+        updatedAt: true,
+      },
+    }),
+    db.siteSettings.findUnique({
+      where: { id: "site" },
+      select: { featuredId: true },
+    }),
+  ]);
   const projects = all.filter(
     (p) =>
       (!status || p.status === status) &&
-      JSON.stringify(p.draft).toLowerCase().includes(q.toLowerCase()),
+      `${p.slug} ${JSON.stringify(p.draft)}`
+        .toLowerCase()
+        .includes(q.toLowerCase()),
   );
   return (
-    <Shell>
+    <>
       <header className="adm-heading">
         <div>
           <p className="adm-eyebrow">YOUR CREATIVE CONTROL ROOM</p>
@@ -70,7 +85,7 @@ export default async function Dashboard({
       </div>
       <section id="projects" className="adm-glass">
         <h2>Projects</h2>
-        <form className="adm-filter">
+        <Form action="/aditya" className="adm-filter">
           <input
             name="q"
             defaultValue={q}
@@ -87,8 +102,8 @@ export default async function Dashboard({
               <option key={s}>{s}</option>
             ))}
           </select>
-          <button>Filter</button>
-        </form>
+          <SubmitButton>Filter</SubmitButton>
+        </Form>
         <div className="adm-projects">
           {projects.map((p) => {
             const c = contentSchema.parse(p.draft);
@@ -132,7 +147,7 @@ export default async function Dashboard({
                         <option value="archive">Archive</option>
                       )}
                     </select>
-                    <button>Apply</button>
+                    <SubmitButton>Apply</SubmitButton>
                   </form>
                 </div>
               </article>
@@ -143,6 +158,6 @@ export default async function Dashboard({
           )}
         </div>
       </section>
-    </Shell>
+    </>
   );
 }

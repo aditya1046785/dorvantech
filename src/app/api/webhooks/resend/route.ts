@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import {
   recordDeliveryEvent,
   verifyDeliveryWebhook,
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid event ID." }, { status: 400 });
   try {
     await recordDeliveryEvent(id, event);
+    revalidateTag("admin-recruitment", { expire: 0 });
     return Response.json(
       { ok: true },
       { headers: { "Cache-Control": "no-store" } },

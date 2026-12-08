@@ -24,7 +24,7 @@ interface FormErrors {
 }
 
 export function InquiryForm() {
-  const { selectedService } = useInquiryContext();
+  const { selectedService, setSelectedService } = useInquiryContext();
   const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
   const [form, setForm] = useState<FormState>({
@@ -43,7 +43,7 @@ export function InquiryForm() {
   const [submitting, setSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [serverError, setServerError] = useState(false);
-  const [startedAt, setStartedAt] = useState<number>(0);
+  const startedAt = useRef(0);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -51,22 +51,24 @@ export function InquiryForm() {
   const successRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    setStartedAt(Date.now());
+    startedAt.current = Date.now();
   }, []);
 
-  useEffect(() => {
-    if (selectedService) {
-      setForm((prev) => ({
-        ...prev,
-        services: prev.services.includes(selectedService)
-          ? prev.services
-          : [...prev.services, selectedService],
-      }));
+  const [previousService, setPreviousService] = useState(selectedService);
+  // Apply a new service choice in this render, without an effect/render cascade.
+  if (previousService !== selectedService) {
+    setPreviousService(selectedService);
+    if (selectedService && !form.services.includes(selectedService)) {
+      setForm({ ...form, services: [...form.services, selectedService] });
     }
-  }, [selectedService]);
+  }
 
   useEffect(() => {
-    if (isSuccess) successRef.current?.focus();
+    if (isSuccess) {
+      successRef.current?.focus({ preventScroll: true });
+      // Keep the confirmation and reset button clear of the fixed header.
+      successRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    }
   }, [isSuccess]);
 
   const validateField = (name: string, value: string): string | undefined => {
@@ -141,7 +143,7 @@ export function InquiryForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          startedAt,
+          startedAt: startedAt.current,
         }),
       });
 
@@ -150,7 +152,6 @@ export function InquiryForm() {
       }
 
       setIsSuccess(true);
-
     } catch {
       setServerError(true);
     } finally {
@@ -159,6 +160,7 @@ export function InquiryForm() {
   };
 
   const resetForm = () => {
+    setSelectedService(null);
     setForm({
       name: "",
       email: "",
@@ -173,7 +175,7 @@ export function InquiryForm() {
     setHasSubmitted(false);
     setIsSuccess(false);
     setServerError(false);
-    setStartedAt(Date.now());
+    startedAt.current = Date.now();
   };
 
   const firstName = form.name.trim().split(" ")[0] || "there";

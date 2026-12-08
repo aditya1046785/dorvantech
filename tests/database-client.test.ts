@@ -46,6 +46,12 @@ test(
       assert.equal(retired, 2);
       assert.equal(load(), changed);
       assert.ok(state.prismaConnectionKey?.includes("connection_limit=3"));
+      await changed.$disconnect();
+      delete state.prisma;
+      delete state.prismaConnectionKey;
+      Object.assign(process.env, { NODE_ENV: "production" });
+      changed = load();
+      assert.equal(load(), changed, "production route bundles must share the same bounded pool");
     } finally {
       await changed?.$disconnect();
       delete state.prisma;

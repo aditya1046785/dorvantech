@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { processConfirmation } from "@/lib/recruitment-jobs";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
@@ -240,8 +241,12 @@ export async function POST(request: Request) {
       { maxWait: 10000, timeout: 20000 },
     );
     stage = "confirmation-schedule";
+    revalidateTag("admin-recruitment", { expire: 0 });
     if (saved.confirmation)
-      after(() => processConfirmation(saved.confirmation!.id));
+      after(async () => {
+        await processConfirmation(saved.confirmation!.id);
+        revalidateTag("admin-recruitment", { expire: 0 });
+      });
     return reply({ registration: saved.registration }, 201);
   } catch (error) {
     if (error instanceof SubmissionError)

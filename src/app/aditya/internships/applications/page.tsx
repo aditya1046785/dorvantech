@@ -1,8 +1,10 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { adminVacancyOptions, adminApplicantSummary } from "@/lib/admin-data";
+import Form from "next/form";
 import { deliveryLabel } from "@/lib/recruitment-lifecycle-schema";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell } from "@/components/admin/Shell";
 import {
   adminDate,
   applicantFilters,
@@ -22,40 +24,10 @@ export default async function Applicants({
   await requireOwner();
   const filters = applicantFilters(await searchParams);
   const { q, vacancy, status, from, to, where, error } = filters;
-  const vacancies = await db.vacancy.findMany({
-    select: { id: true, slug: true, draft: true },
-    orderBy: { createdAt: "desc" },
-  });
-  const counts = error
-    ? [0, 0, 0, 0]
-    : await db.$transaction([
-        db.application.count({ where }),
-        db.application.count({ where: { AND: [where, { status: "NEW" }] } }),
-        db.application.count({
-          where: { AND: [where, { status: "SHORTLISTED" }] },
-        }),
-        db.application.count({
-          where: {
-            AND: [
-              where,
-              {
-                confirmation: {
-                  is: {
-                    OR: [
-                      { status: "NEEDS_REVIEW" },
-                      {
-                        deliveryStatus: {
-                          in: ["FAILED", "BOUNCED", "SUPPRESSED", "COMPLAINED"],
-                        },
-                      },
-                    ],
-                  },
-                },
-              },
-            ],
-          },
-        }),
-      ]);
+  const [vacancies, counts] = await Promise.all([
+    adminVacancyOptions(),
+    error ? [0, 0, 0, 0] : adminApplicantSummary(where),
+  ]);
   const page = Math.min(
     filters.page,
     Math.max(1, Math.ceil(counts[0] / PAGE_SIZE)),
@@ -90,7 +62,7 @@ export default async function Applicants({
     return `/aditya/internships/applications?${query}`;
   }
   return (
-    <Shell>
+    <>
       <header className="adm-heading">
         <div>
           <p className="adm-eyebrow">INTERNSHIPS / APPLICATIONS</p>
@@ -101,7 +73,10 @@ export default async function Applicants({
       </header>
       <section className="adm-glass">
         <h2>Find applications</h2>
-        <form className="applicant-filters">
+        <Form
+          action="/aditya/internships/applications"
+          className="applicant-filters"
+        >
           <label>
             Search
             <input
@@ -145,10 +120,10 @@ export default async function Applicants({
             <input type="date" name="to" defaultValue={to} />
           </label>
           <div className="vacancy-actions">
-            <button className="adm-primary">Apply filters</button>
+            <SubmitButton className="adm-primary">Apply filters</SubmitButton>
             <Link href="/aditya/internships/applications">Clear filters</Link>
           </div>
-        </form>
+        </Form>
         {error && <p role="alert">{error}</p>}
       </section>
       {!error && (
@@ -255,6 +230,6 @@ export default async function Applicants({
           </section>
         </>
       )}
-    </Shell>
+    </>
   );
 }

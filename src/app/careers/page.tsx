@@ -1,9 +1,11 @@
 import { applicationsEnabled } from "@/lib/recruitment-config";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { browseVacancies } from "@/lib/vacancies";
 import { deadlineLabel, workMode } from "@/lib/vacancy-public";
-export const dynamic = "force-dynamic";
+// Cache the public listing; publishing invalidates this route and its data tag.
+// Application entry/submission still check live vacancy status and deadlines.
+export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Internships & Vacancies | DORVANTECH",
   description:
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 };
 export default async function Careers() {
   const accepting = applicationsEnabled();
-  const vacancies = await browseVacancies();
+  const vacancies = await browseVacancies(true);
   const open = vacancies?.filter((v) => v.open) ?? [];
   return (
     <main id="main" className="section-wrap careers-page">

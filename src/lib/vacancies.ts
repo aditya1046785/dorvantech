@@ -49,11 +49,12 @@ const cachedVacancyRows = unstable_cache(
     tags: ["public-vacancies"],
   },
 );
-export const browseVacancies = cache(async () => {
+export const browseVacancies = cache(async (requireAvailable = false) => {
   if (!process.env.DATABASE_URL_POOLED) return null;
   try {
     return publishedVacancies(await cachedVacancyRows());
   } catch (error) {
+    if (requireAvailable) throw error;
     // Never cache an outage as an empty listing.
     if (
       isDatabaseUnavailable(error) ||

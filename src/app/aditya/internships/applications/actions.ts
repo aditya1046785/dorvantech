@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { eraseApplicant } from "@/lib/applicant-retention";
 import { deletionSchema } from "@/lib/recruitment-lifecycle-schema";
 import { after } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag, revalidateTag } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { noteSchema, reviewSchema } from "@/lib/applicant-schema";
 import {
@@ -19,6 +19,7 @@ export type ReviewResult = {
   version?: number;
 };
 function refresh(id: string) {
+  updateTag("admin-recruitment");
   for (const path of [
     "/aditya/internships",
     "/aditya/internships/applications",
@@ -73,7 +74,10 @@ export async function retryApplicantEmail(
     return { error: "Configure Resend before retrying email." };
   try {
     const emailId = await queueConfirmationRetry(id);
-    after(() => processConfirmation(emailId));
+    after(async () => {
+      await processConfirmation(emailId);
+      revalidateTag("admin-recruitment", { expire: 0 });
+    });
     refresh(id);
     return {
       success: "Confirmation queued. Refresh to see its latest email status.",

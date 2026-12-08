@@ -1,6 +1,6 @@
 import { applicationsEnabled } from "@/lib/recruitment-config";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { session } from "@/lib/auth";
 import { publicVacancies } from "@/lib/vacancies";

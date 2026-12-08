@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -29,7 +30,8 @@ export function decrypt(s: string) {
   d.setAuthTag(b.subarray(-16));
   return Buffer.concat([d.update(b.subarray(12, -16)), d.final()]).toString();
 }
-export async function session() {
+// Request-scoped only: never share authorization or revoked sessions across requests.
+export const session = cache(async () => {
   const token = (await cookies()).get("owner-session")?.value;
   if (!token || !process.env.DATABASE_URL_POOLED) return null;
   const s = await db.session.findUnique({ where: { id: digest(token) } });
@@ -46,7 +48,7 @@ export async function session() {
       data: { lastSeen: new Date() },
     });
   return s;
-}
+});
 export async function requireOwner() {
   const s = await session();
   if (!s) redirect("/aditya");

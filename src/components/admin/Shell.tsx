@@ -1,5 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { logout } from "@/app/aditya/actions";
+import { SidebarLinks } from "./SidebarLinks";
+import { SubmitButton } from "./SubmitButton";
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="adm-shell">
@@ -7,19 +9,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/aditya" className="adm-brand">
           A<span>Private workspace</span>
         </Link>
-        <nav>
-          <Link href="/aditya">Overview</Link>
-          <Link href="/aditya#projects">Projects</Link>
-          <Link href="/aditya/internships">Internships</Link>
-          <Link href="/aditya/internships/applications">Applicants</Link>
-          <Link href="/aditya/internships/settings">Recruitment settings</Link>
-          <Link href="/aditya/security">Security</Link>
-          <a href="/" target="_blank" rel="noreferrer">
-            View website ↗
-          </a>
-        </nav>
+        <SidebarLinks />
         <form action={logout}>
-          <button>Sign out</button>
+          <SubmitButton>Sign out</SubmitButton>
         </form>
       </aside>
       <main className="adm-main">{children}</main>

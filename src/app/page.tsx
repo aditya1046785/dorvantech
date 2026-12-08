@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { VacanciesSection } from "@/components/VacanciesSection";
 import { ManagedProjects } from "@/components/ManagedProjects";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { InquiryProvider } from "@/components/InquiryContext";

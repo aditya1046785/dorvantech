@@ -1,5 +1,5 @@
 import React, { type ComponentPropsWithoutRef } from "react";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 
 type BaseProps = {
   variant?: "primary" | "secondary";

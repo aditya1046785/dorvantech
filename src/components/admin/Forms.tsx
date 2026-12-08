@@ -1,8 +1,13 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { login, saveProject, changePassword } from "@/app/aditya/actions";
+import {
+  login,
+  saveProject,
+  changePassword,
+  type Result,
+} from "@/app/aditya/actions";
 import { emptyContent, type ProjectContent } from "@/lib/project-schema";
 function Submit({
   children,
@@ -104,7 +109,13 @@ export function ProjectForm({
     published: boolean;
   };
 }) {
-  const [state, action] = useActionState(saveProject, {});
+  const [state, action] = useActionState(
+    async (previous: Result, form: FormData) => {
+      const result = await saveProject(previous, form);
+      return { ...result, version: result.version ?? previous.version };
+    },
+    { version: project?.version ?? 0 },
+  );
   const dirty = useRef(false);
   const router = useRouter();
   useEffect(() => {
@@ -112,7 +123,6 @@ export function ProjectForm({
       dirty.current = false;
       if (state.id && !project?.id)
         router.replace(`/aditya/projects/${state.id}`);
-      else router.refresh();
     }
   }, [state, router, project?.id]);
   useEffect(() => {
@@ -124,7 +134,18 @@ export function ProjectForm({
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, []);
-  const c = project?.content ?? emptyContent;
+  const [c, setContent] = useState(() =>
+    Object.fromEntries(
+      Object.entries(project?.content ?? emptyContent).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.join("\n") : String(value),
+      ]),
+    ),
+  );
+  const [slug, setSlug] = useState(project?.slug ?? "");
+  const [homepage, setHomepage] = useState(project?.homepage ?? true);
+  const change = (key: string, value: string) =>
+    setContent((previous) => ({ ...previous, [key]: value }));
   const text = (
     key: keyof ProjectContent,
     label: string,
@@ -137,11 +158,8 @@ export function ProjectForm({
       {multi ? (
         <textarea
           name={key}
-          defaultValue={
-            Array.isArray(c[key])
-              ? (c[key] as string[]).join("\n")
-              : String(c[key])
-          }
+          value={c[key]}
+          onChange={(event) => change(key, event.target.value)}
           rows={4}
           maxLength={max}
           required={required}
@@ -149,7 +167,8 @@ export function ProjectForm({
       ) : (
         <input
           name={key}
-          defaultValue={String(c[key])}
+          value={c[key]}
+          onChange={(event) => change(key, event.target.value)}
           maxLength={max}
           required={required}
         />
@@ -165,7 +184,11 @@ export function ProjectForm({
       className="adm-editor"
     >
       <input type="hidden" name="id" value={project?.id ?? ""} />
-      <input type="hidden" name="version" value={project?.version ?? 0} />
+      <input
+        type="hidden"
+        name="version"
+        value={state.version ?? project?.version ?? 0}
+      />
       <div className="adm-glass">
         <h2>Project identity</h2>
         {text("title", "Title", false, true, 80)}
@@ -173,7 +196,8 @@ export function ProjectForm({
           URL slug
           <input
             name="slug"
-            defaultValue={project?.slug}
+            value={slug}
+            onChange={(event) => setSlug(event.target.value)}
             readOnly={project?.published}
             required
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -192,11 +216,16 @@ export function ProjectForm({
           <input
             name="homepage"
             type="checkbox"
-            defaultChecked={project?.homepage ?? true}
+            checked={homepage}
+            onChange={(event) => setHomepage(event.target.checked)}
           />
           Show on homepage
         </label>
-        <small>Eligible for one of 3 homepage spots. The featured project appears first, followed by project order. All published projects appear on the full portfolio page.</small>
+        <small>
+          Eligible for one of 3 homepage spots. The featured project appears
+          first, followed by project order. All published projects appear on the
+          full portfolio page.
+        </small>
       </div>
       <div className="adm-glass">
         <h2>Case study</h2>
@@ -218,7 +247,11 @@ export function ProjectForm({
         <h2>Procedural illustration</h2>
         <label>
           Visual preset
-          <select name="preset" defaultValue={c.preset}>
+          <select
+            name="preset"
+            value={c.preset}
+            onChange={(event) => change("preset", event.target.value)}
+          >
             {["foundation", "beats", "career", "network", "abstract"].map(
               (x) => (
                 <option key={x}>{x}</option>
@@ -228,7 +261,11 @@ export function ProjectForm({
         </label>
         <label>
           Accent
-          <select name="accent" defaultValue={c.accent}>
+          <select
+            name="accent"
+            value={c.accent}
+            onChange={(event) => change("accent", event.target.value)}
+          >
             {["#3157D5", "#166534", "#92400E", "#7C3AED"].map((x) => (
               <option key={x}>{x}</option>
             ))}
@@ -239,7 +276,8 @@ export function ProjectForm({
           <input
             type="number"
             name="seed"
-            defaultValue={c.seed}
+            value={c.seed}
+            onChange={(event) => change("seed", event.target.value)}
             min={0}
             max={9999}
             required

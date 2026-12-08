@@ -4,7 +4,8 @@ import { publicProject } from "@/lib/projects";
 import { CaseContent } from "@/components/ManagedProjects";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+export function generateStaticParams() { return []; }
 async function find(slug: string) {
   const p = await publicProject(slug);
   if (!p) notFound();

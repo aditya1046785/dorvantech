@@ -1,9 +1,10 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import Form from "next/form";
 import { applicationsEnabled } from "@/lib/recruitment-config";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { adminVacancyDashboard } from "@/lib/admin-data";
 import { vacancyExpired, vacancySchema } from "@/lib/vacancy-schema";
-import { Shell } from "@/components/admin/Shell";
 export const dynamic = "force-dynamic";
 export default async function Internships({
   searchParams,
@@ -12,25 +13,11 @@ export default async function Internships({
 }) {
   await requireOwner();
   const { q = "", status = "" } = await searchParams;
-  const [all, applicationGroups, emailProblems] = await Promise.all([
-    db.vacancy.findMany({
-      orderBy: { updatedAt: "desc" },
-      include: { _count: { select: { applications: true } } },
-    }),
-    db.application.groupBy({ by: ["status"], _count: { _all: true } }),
-    db.confirmationEmail.count({
-      where: {
-        OR: [
-          { status: "NEEDS_REVIEW" },
-          {
-            deliveryStatus: {
-              in: ["FAILED", "BOUNCED", "SUPPRESSED", "COMPLAINED"],
-            },
-          },
-        ],
-      },
-    }),
-  ]);
+  const {
+    vacancies: all,
+    groups: applicationGroups,
+    emailProblems,
+  } = await adminVacancyDashboard();
   const submitted = applicationGroups.reduce(
     (sum, group) => sum + group._count._all,
     0,
@@ -51,7 +38,7 @@ export default async function Internships({
       `${v.content.title} ${v.slug}`.toLowerCase().includes(q.toLowerCase()),
   );
   return (
-    <Shell>
+    <>
       <header className="adm-heading">
         <div>
           <p className="adm-eyebrow">INTERNSHIPS & VACANCIES</p>
@@ -111,7 +98,7 @@ export default async function Internships({
       </div>
       <section className="adm-glass">
         <h2>Vacancies</h2>
-        <form className="adm-filter">
+        <Form action="/aditya/internships" className="adm-filter">
           <input
             name="q"
             defaultValue={q}
@@ -128,8 +115,8 @@ export default async function Internships({
               <option key={s}>{s}</option>
             ))}
           </select>
-          <button>Filter</button>
-        </form>
+          <SubmitButton>Filter</SubmitButton>
+        </Form>
         <div className="adm-projects">
           {rows.map((v) => (
             <article key={v.id}>
@@ -175,6 +162,6 @@ export default async function Internships({
           Review all submitted applications
         </Link>
       </p>
-    </Shell>
+    </>
   );
 }

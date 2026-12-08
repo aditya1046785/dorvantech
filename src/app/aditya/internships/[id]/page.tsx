@@ -1,10 +1,9 @@
 import { applicationsEnabled } from "@/lib/recruitment-config";
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { vacancySchema } from "@/lib/vacancy-schema";
-import { Shell } from "@/components/admin/Shell";
 import { VacancyForm } from "@/components/admin/VacancyForm";
 export default async function EditVacancy({
   params,
@@ -16,7 +15,7 @@ export default async function EditVacancy({
   const vacancy = await db.vacancy.findUnique({ where: { id } });
   if (!vacancy) notFound();
   return (
-    <Shell>
+    <>
       <h1>Edit vacancy</h1>
       {!applicationsEnabled() && (
         <div className="adm-glass">
@@ -71,6 +70,6 @@ export default async function EditVacancy({
           content: vacancySchema.parse(vacancy.draft),
         }}
       />
-    </Shell>
+    </>
   );
 }

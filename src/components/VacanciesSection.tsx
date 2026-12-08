@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/NavigationLink";
 import { publicVacancies } from "@/lib/vacancies";
 
 export async function VacanciesSection() {
