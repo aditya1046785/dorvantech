@@ -2,6 +2,10 @@ import { isFinalStatus } from "./recruitment-lifecycle-schema";
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import {
+  recipientIsSuppressed,
+  storedRecipient,
+} from "./recruitment-suppression";
 export class ReviewConflict extends Error {}
 export async function updateApplicantStatus(
   id: string,
@@ -9,6 +13,9 @@ export async function updateApplicantStatus(
   status: string,
 ) {
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw(
+      Prisma.sql`SELECT "id" FROM "Application" WHERE "id"=${id} FOR UPDATE`,
+    );
     const current = await tx.application.findUnique({
       where: { id },
       select: { status: true, version: true },
@@ -19,6 +26,14 @@ export async function updateApplicantStatus(
         "The application changed in another tab. Reload before updating its status.",
       );
     if (current.status === status) return version;
+    const sending = await tx.applicationReviewEmail.findUnique({
+      where: { applicationId: id },
+      select: { lockedUntil: true },
+    });
+    if (sending?.lockedUntil && sending.lockedUntil > new Date())
+      throw new ReviewConflict(
+        "A review email is currently being sent. Refresh in a moment before changing the status.",
+      );
     const result = await tx.application.updateMany({
       where: { id, version },
       data: {
@@ -63,6 +78,19 @@ export async function queueConfirmationRetry(applicationId: string) {
     if (email.status === "SENT")
       throw new ReviewConflict(
         "The email provider already accepted this confirmation. Check its delivery in Resend before sending another message.",
+      );
+    const application = await tx.application.findUniqueOrThrow({
+      where: { id: applicationId },
+      select: { email: true },
+    });
+    if (
+      await recipientIsSuppressed(
+        tx,
+        storedRecipient(email.payload, application.email),
+      )
+    )
+      throw new ReviewConflict(
+        "This recipient has a bounce, suppression or spam complaint. Further email is blocked.",
       );
     if (Date.now() - email.createdAt.getTime() > 20 * 3600000)
       throw new ReviewConflict(

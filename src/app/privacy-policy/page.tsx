@@ -54,15 +54,22 @@ const sections = [
         An application is not a promise of an interview or placement.
       </p>
       <p key="b">
-        Résumés are stored in private object storage with Supabase when
+        Résumés are stored in private object storage with Vercel Blob when
         configured. A document security scanning provider processes uploaded
         résumés to check for malware. Resend processes your email address and
-        application confirmation message. Access to applicant records is
-        restricted to the website administrator. We retain application
-        information while needed for recruitment and related recordkeeping, and
-        delete it when no longer needed, subject to applicable obligations.
-        Contact us through the website to request correction, withdrawal, or
-        deletion.
+        application confirmation and review messages. Access to applicant
+        records is restricted to the website administrator. We retain
+        application information while needed for recruitment and related
+        recordkeeping, and delete it when no longer needed, subject to
+        applicable obligations. Contact us through the website to request
+        correction, withdrawal, or deletion.
+      </p>
+      <p key="suppression">
+        If an email bounces, is suppressed, or receives a spam complaint, we
+        retain a separate suppression record to prevent further recruitment
+        emails. It contains a keyed hash of the email address and the delivery
+        reason, and remains after the application is deleted. Contact us to
+        request a review of this record.
       </p>
       <p key="c">
         Draft answers may be saved in this browser tab for up to 24 hours of
@@ -208,7 +215,7 @@ export default function PrivacyPolicyPage() {
             website or get in touch with DORVANTECH, and how we use and protect
             it.
           </p>
-          <p className="t-caption mt-5">Effective date: 22 November 2026</p>
+          <p className="t-caption mt-5">Effective date: 10 December 2026</p>
           <div className="mt-10 rounded-lg border border-mist bg-surface p-5 text-sm text-slate">
             <strong className="font-semibold text-navy">
               A note about project work:

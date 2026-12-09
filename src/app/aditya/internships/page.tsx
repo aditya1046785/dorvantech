@@ -72,7 +72,7 @@ export default async function Internships({
           ["Submitted applications", submitted],
           ["New applications", newApplications],
           ["Shortlisted", shortlisted],
-          ["Emails needing review", emailProblems],
+          ["Applicants needing email review", emailProblems],
           [
             "Open vacancies",
             records.filter(

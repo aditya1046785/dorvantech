@@ -100,6 +100,7 @@ model Application {
  resumeId String @unique
  resume ResumeObject @relation(fields: [resumeId], references: [id], onDelete: Restrict)
  confirmation ConfirmationEmail?
+ reviewEmail ApplicationReviewEmail?
  finalizedAt DateTime?
  version Int @default(1)
  activity ApplicationActivity[]
@@ -132,6 +133,7 @@ model ConfirmationEmail {
  sentAt DateTime?
  deliveryStatus String @default("UNKNOWN")
  deliveryUpdatedAt DateTime?
+ @@index([providerId])
 }
 
 model ApplicationActivity {
@@ -145,6 +147,32 @@ model ApplicationActivity {
  actor String @default("owner")
  createdAt DateTime @default(now())
  @@index([applicationId, createdAt])
+}
+
+// Created only by the owner's explicit send action. Never consumed by cron.
+model ApplicationReviewEmail {
+ id String @id @default(cuid())
+ applicationId String @unique
+ application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+ payload Json
+ status String @default("PENDING")
+ attempts Int @default(0)
+ lockedUntil DateTime?
+ nextAttempt DateTime @default(now())
+ lastError String?
+ providerId String?
+ createdAt DateTime @default(now())
+ sentAt DateTime?
+ deliveryStatus String @default("UNKNOWN")
+ deliveryUpdatedAt DateTime?
+ @@index([providerId])
+}
+
+// Retained independently of applicant records; contains no raw email address.
+model RecruitmentSuppression {
+ recipientHash String @id
+ reason String
+ createdAt DateTime @default(now())
 }
 
 model RecruitmentSettings {
@@ -164,5 +192,6 @@ model RecruitmentWebhookEvent {
  appliedAt DateTime?
  nextCheck DateTime @default(now())
  @@index([providerId])
+ @@index([providerId, type, occurredAt])
  @@index([appliedAt, receivedAt])
 }

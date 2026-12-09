@@ -5,6 +5,7 @@ import {
   deleteApplicant,
   changeApplicantStatus,
   retryApplicantEmail,
+  sendApplicantReviewUpdate,
   type ReviewResult,
 } from "@/app/aditya/internships/applications/actions";
 import { applicationStatuses, statusLabel } from "@/lib/applicant-schema";
@@ -85,6 +86,41 @@ export function ApplicantEmailForm({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <button disabled={pending}>
         {pending ? "Queuing…" : "Retry confirmation email"}
+      </button>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function ApplicantReviewEmailForm({
+  id,
+  version,
+  previewToken,
+  retry,
+}: {
+  id: string;
+  version: number;
+  previewToken: string;
+  retry: boolean;
+}) {
+  const [state, action, pending] = useActionState(
+    sendApplicantReviewUpdate,
+    {},
+  );
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="version" value={version} />
+      <input type="hidden" name="previewToken" value={previewToken} />
+      <p>
+        This sends the email shown above to the applicant. Retries are manual.
+      </p>
+      <button className="adm-primary" disabled={pending || !!state.success}>
+        {pending
+          ? "Sending…"
+          : retry
+            ? "Retry this review email"
+            : "Send review email"}
       </button>
       <Result state={state} />
     </form>

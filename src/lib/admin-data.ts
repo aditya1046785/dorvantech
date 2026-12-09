@@ -3,18 +3,11 @@ import { unstable_cache } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { requireOwner } from "./auth";
 import { db } from "./db";
+import { applicantEmailProblemWhere } from "./recruitment-email-health";
 
 // Server-side display snapshots only. Authorization always happens outside the
 // shared cache. Editors, applicant records and writes continue to read live data.
 const options = { revalidate: 30, tags: ["admin-recruitment"] };
-const emailProblemWhere = {
-  OR: [
-    { status: "NEEDS_REVIEW" },
-    {
-      deliveryStatus: { in: ["FAILED", "BOUNCED", "SUPPRESSED", "COMPLAINED"] },
-    },
-  ],
-};
 const readVacancyDashboard = unstable_cache(
   async () => {
     const [vacancies, groups, emailProblems] = await Promise.all([
@@ -30,11 +23,11 @@ const readVacancyDashboard = unstable_cache(
         },
       }),
       db.application.groupBy({ by: ["status"], _count: { _all: true } }),
-      db.confirmationEmail.count({ where: emailProblemWhere }),
+      db.application.count({ where: applicantEmailProblemWhere() }),
     ]);
     return { vacancies, groups, emailProblems };
   },
-  ["admin-vacancy-dashboard-v1"],
+  ["admin-vacancy-dashboard-v2"],
   options,
 );
 
@@ -62,7 +55,7 @@ const readApplicantSummary = unstable_cache(
     const [groups, emailProblems] = await Promise.all([
       db.application.groupBy({ by: ["status"], where, _count: { _all: true } }),
       db.application.count({
-        where: { AND: [where, { confirmation: { is: emailProblemWhere } }] },
+        where: { AND: [where, applicantEmailProblemWhere()] },
       }),
     ]);
     return [
@@ -72,7 +65,7 @@ const readApplicantSummary = unstable_cache(
       emailProblems,
     ];
   },
-  ["admin-applicant-summary-v1"],
+  ["admin-applicant-summary-v2"],
   options,
 );
 export async function adminApplicantSummary(
@@ -92,7 +85,7 @@ const readRecruitmentHealth = unstable_cache(
           finalizedAt: { lte: cutoff },
         },
       }),
-      db.confirmationEmail.count({ where: emailProblemWhere }),
+      db.application.count({ where: applicantEmailProblemWhere() }),
       db.resumeObject.count({ where: { deleteAfter: { not: null } } }),
       db.auditLog.findFirst({
         where: { action: "RECRUITMENT_JOB_COMPLETED" },
@@ -102,7 +95,7 @@ const readRecruitmentHealth = unstable_cache(
     ]);
     return { due, emailProblems, queuedDeletions, lastJob };
   },
-  ["admin-recruitment-health-v1"],
+  ["admin-recruitment-health-v2"],
   options,
 );
 export async function adminRecruitmentHealth(days: number) {

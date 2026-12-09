@@ -3,6 +3,10 @@ import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { isFinalStatus, retentionCutoff } from "./recruitment-lifecycle-schema";
 import { ReviewConflict } from "./applicant-review";
+import {
+  preserveSuppression,
+  storedRecipient,
+} from "./recruitment-suppression";
 export async function eraseApplicant(
   id: string,
   options: { version: number; registration?: string; retention?: boolean },
@@ -45,9 +49,28 @@ export async function eraseApplicant(
       throw new ReviewConflict(
         "The confirmation email is being processed. Try deleting again in two minutes.",
       );
+    const reviewEmail = await tx.applicationReviewEmail.findUnique({
+      where: { applicationId: id },
+    });
+    if (reviewEmail?.lockedUntil && reviewEmail.lockedUntil > new Date())
+      throw new ReviewConflict(
+        "A review email is currently being sent. Refresh in a moment before deleting this application.",
+      );
+    for (const record of [email, reviewEmail]) {
+      if (record)
+        await preserveSuppression(
+          tx,
+          storedRecipient(record.payload, application.email),
+          record.deliveryStatus,
+        );
+    }
     if (email?.providerId)
       await tx.recruitmentWebhookEvent.deleteMany({
         where: { providerId: email.providerId },
+      });
+    if (reviewEmail?.providerId)
+      await tx.recruitmentWebhookEvent.deleteMany({
+        where: { providerId: reviewEmail.providerId },
       });
     await tx.application.delete({ where: { id } });
     await tx.resumeObject.update({

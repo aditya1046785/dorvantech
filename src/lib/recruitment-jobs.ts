@@ -7,6 +7,7 @@ import "server-only";
 import { db } from "./db";
 import { deleteResume } from "./resume-storage";
 import { z } from "zod";
+import { recipientIsSuppressed } from "./recruitment-suppression";
 const emailPayload = z.object({
   from: z.string(),
   to: z.string(),
@@ -41,6 +42,13 @@ export async function processConfirmation(id: string) {
   }
   try {
     const payload = emailPayload.parse(job.payload);
+    if (await db.$transaction((tx) => recipientIsSuppressed(tx, payload.to))) {
+      await db.confirmationEmail.updateMany({
+        where: { id, lockedUntil: lease },
+        data: { status: "NEEDS_REVIEW", lockedUntil: null },
+      });
+      return;
+    }
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

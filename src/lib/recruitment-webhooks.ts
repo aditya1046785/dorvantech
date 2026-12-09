@@ -4,6 +4,10 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import {
+  preserveSuppression,
+  storedRecipient,
+} from "./recruitment-suppression";
+import {
   deliveryStates,
   strongestDelivery,
 } from "./recruitment-lifecycle-schema";
@@ -34,22 +38,54 @@ export async function reconcileDelivery(
   await tx.$queryRaw(
     Prisma.sql`SELECT "id" FROM "ConfirmationEmail" WHERE "providerId"=${providerId} FOR UPDATE`,
   );
-  const events = await tx.recruitmentWebhookEvent.findMany({
-    where: { providerId },
-    select: { type: true, occurredAt: true },
-    orderBy: { occurredAt: "desc" },
-    take: 100,
+  await tx.$queryRaw(
+    Prisma.sql`SELECT "id" FROM "ApplicationReviewEmail" WHERE "providerId"=${providerId} FOR UPDATE`,
+  );
+  const groups = await tx.recruitmentWebhookEvent.groupBy({
+    by: ["type"],
+    where: { providerId, type: { in: Object.keys(deliveryStates) } },
+    _max: { occurredAt: true },
   });
+  // At most one row per known event type; an earlier bounce cannot be hidden
+  // by arbitrarily many more recent, weaker events.
+  const events = groups.flatMap((group) =>
+    group._max.occurredAt
+      ? [{ type: group.type, occurredAt: group._max.occurredAt }]
+      : [],
+  );
   const best = strongestDelivery(events);
   if (!best) return;
   const existing = await tx.confirmationEmail.findMany({
     where: { providerId },
-    select: { id: true, deliveryStatus: true, deliveryUpdatedAt: true },
+    select: {
+      id: true,
+      deliveryStatus: true,
+      deliveryUpdatedAt: true,
+      payload: true,
+      application: { select: { email: true } },
+    },
+  });
+  const reviewEmails = await tx.applicationReviewEmail.findMany({
+    where: { providerId },
+    select: {
+      id: true,
+      deliveryStatus: true,
+      deliveryUpdatedAt: true,
+      payload: true,
+      application: { select: { email: true } },
+    },
   });
   const rank = (status: string) =>
     Object.values(deliveryStates).find((entry) => entry.status === status)
       ?.rank ?? -1;
   for (const email of existing) {
+    await preserveSuppression(
+      tx,
+      storedRecipient(email.payload, email.application.email),
+      rank(email.deliveryStatus) > deliveryStates[best.type].rank
+        ? email.deliveryStatus
+        : deliveryStates[best.type].status,
+    );
     if (rank(email.deliveryStatus) > deliveryStates[best.type].rank) continue;
     if (
       email.deliveryStatus === deliveryStates[best.type].status &&
@@ -65,7 +101,30 @@ export async function reconcileDelivery(
       },
     });
   }
-  if (existing.length)
+  for (const email of reviewEmails) {
+    await preserveSuppression(
+      tx,
+      storedRecipient(email.payload, email.application.email),
+      rank(email.deliveryStatus) > deliveryStates[best.type].rank
+        ? email.deliveryStatus
+        : deliveryStates[best.type].status,
+    );
+    if (rank(email.deliveryStatus) > deliveryStates[best.type].rank) continue;
+    if (
+      email.deliveryStatus === deliveryStates[best.type].status &&
+      email.deliveryUpdatedAt &&
+      email.deliveryUpdatedAt > best.occurredAt
+    )
+      continue;
+    await tx.applicationReviewEmail.update({
+      where: { id: email.id },
+      data: {
+        deliveryStatus: deliveryStates[best.type].status,
+        deliveryUpdatedAt: best.occurredAt,
+      },
+    });
+  }
+  if (existing.length || reviewEmails.length)
     await tx.recruitmentWebhookEvent.updateMany({
       where: { providerId, appliedAt: null },
       data: { appliedAt: new Date() },

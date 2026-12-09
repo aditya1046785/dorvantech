@@ -128,6 +128,82 @@ node --import tsx --test --test-isolation=none tests/*.test.ts
 npm run build
 ```
 
+### Manual application review emails
+
+Deploy migrations with `npm run db:deploy` before running this version. The new
+`ApplicationReviewEmail` table keeps review updates separate from submission
+receipts. The hardening migration adds send leases, cooldowns, indexed delivery
+lookups and a separate `RecruitmentSuppression` table. Local verification applied migrations only to a disposable test
+database; the configured deployment database still needs this migration.
+
+On **Internships → Applicants → applicant details**, set **Review status** to
+**Reviewing**, then open **Application under review email → Preview review
+email**. Review the sender, recipient, reply-to, subject and full HTML/plain-text
+message, then click **Send review email**. Loading the page and changing a status
+never send this update. A submission receipt continues to use its existing flow.
+The subject is `Application under review | <application number> | DORVANTECH`.
+The message identifies the original role, confirms the application is under
+review, says the team will email when there is an update or more information is
+needed, and includes a company signature and reply instructions. It promises
+neither selection nor a response deadline.
+
+Each application can receive one review update. Owner authorization, a current
+application version, and a matching preview are required. The application must
+still be Reviewing when the request is sent. The recipient and content come from
+the server; submitted form values cannot supply a different email or message.
+A short transaction claims a two-minute send lease and commits the attempt count
+before contacting Resend. The provider request holds no database transaction or
+connection. Active leases block parallel sends, status changes and deletion with
+a retryable dashboard message. A persisted, immutable message and Resend idempotency key protect
+against double-clicks and lost responses. Retries always require another click:
+cron does not send or retry review emails. Retries stop after six attempts or
+20 hours from the first request, before Resend's 24-hour deduplication expires.
+After that, check the provider record before contacting the applicant another
+way. Accepted emails cannot be resent through this control. Temporary failures
+use an exponential cooldown (at least one minute) and respect the provider's
+Retry-After value. Permanent provider rejections require operator review rather
+than repeated retries. Expired leases allow manual recovery with the same message
+and idempotency key; cron never consumes these review email records.
+
+Verified Resend webhooks report delivery separately from provider acceptance.
+Bounce, complaint and suppression records for the same recipient on other
+applications also block new review sends and confirmation sends/retries. Verified
+delivery events persist a keyed hash of blocked recipients in a separate ledger;
+deletion also preserves legacy suppression records before erasing applicant data.
+The ledger contains no raw address, application content or provider message ID.
+Deleting an application removes its
+review email payload, activity and known delivery events along with existing
+application data; the minimal suppression ledger remains to prevent further
+contact. This does not recall email already accepted by the provider. Dashboard
+attention counts include either email type, count each applicant once, and
+exclude active review sends. The applicant list shows review send/delivery state.
+
+For delivery, set `RESEND_API_KEY`, `APPLICATION_FROM_EMAIL` to a company mailbox
+on your verified sending domain, and `APPLICATION_REPLY_TO` to a monitored
+mailbox. Keep a valid, stable `AUTH_ENCRYPTION_KEY` for the owner security setup
+and domain-separated HMAC suppression hashes. Optionally set a separate stable
+`RECRUITMENT_SUPPRESSION_KEY` (32-byte hex). Before rotating the owner encryption
+key, pin its old value as `RECRUITMENT_SUPPRESSION_KEY` if existing suppression
+records used that default. This preserves blocks without retaining raw addresses.
+The sender display name is **DORVANTECH Recruitment**. Keep the existing
+signed webhook configuration. Publish and verify SPF/DKIM records, configure
+aligned DMARC, and disable open/click tracking for recruitment emails in Resend.
+The template has matching HTML/plain text with no remote images, attachments,
+tracking pixels or promotional links. Test delivery to company-controlled inboxes
+before contacting applicants. DNS, provider configuration and inbox placement
+are not verified by the presence of environment variables; no template can
+guarantee avoidance of spam filtering.
+
+References: [Resend delivery guidance](https://resend.com/guides/email/deliverability/avoid-gmail-spam-folder)
+and [idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+Focused integration verification (disposable database, mocked email provider):
+
+```bash
+TEST_DATABASE_URL="$TEST_DB_URL" DATABASE_URL_POOLED="$TEST_DB_URL" \
+  node --conditions=react-server --import tsx --test --test-isolation=none tests/review-email-db.test.ts tests/recruitment-hardening-db.test.ts
+```
+
 Use production mode to evaluate prefetch and caching. On a preview deployment,
 record cold and warm clicks from `/` to `/careers`, then to a vacancy and back,
 with network throttling. Confirm loading feedback appears immediately and admin

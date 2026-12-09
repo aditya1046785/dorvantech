@@ -399,6 +399,11 @@
 .applicant-original-section { margin-top:20px; }
 .applicant-original-section p, .applicant-activity p { white-space:pre-wrap; overflow-wrap:anywhere; }
 .applicant-break { overflow-wrap:anywhere; }
+.applicant-email-meta { margin-block:20px; font-size:14px; }
+.applicant-email-meta dt { color:var(--slate); margin-top:12px; }
+.applicant-email-meta dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.applicant-email-preview { display:block; width:100%; height:760px; border:1px solid #d8e0ed; border-radius:8px; background:#fff; margin-block:20px; }
+.applicant-email-text { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:14px; }
 .applicant-activity { list-style:none; margin:0; padding:0; }
 .applicant-activity li { padding-block:20px; border-bottom:1px solid #d8e0ed; }
 @media(max-width:1100px) { .applicant-detail-grid { grid-template-columns:1fr; } .applicant-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }

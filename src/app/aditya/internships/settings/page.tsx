@@ -62,8 +62,8 @@ export default async function RecruitmentSettings() {
         <p>
           Last completed scheduled run:{" "}
           {lastJob ? adminDate(lastJob.createdAt) : "Not recorded yet"}. Queued
-          résumé deletions: {queuedDeletions}. Emails needing attention:{" "}
-          {emailProblems}.
+          résumé deletions: {queuedDeletions}. Applicants needing email
+          attention: {emailProblems}.
         </p>
       </section>
       <section className="adm-glass">
@@ -81,6 +81,11 @@ export default async function RecruitmentSettings() {
       </section>
       <section className="adm-glass">
         <h2>Deletion and service records</h2>
+        <p>
+          Minimal suppression records for bounced, suppressed or complained
+          recipients are kept separately after application deletion to prevent
+          further email. These contain a keyed email hash and delivery reason.
+        </p>
         <p>
           Deleted applications disappear from your dashboard immediately. Their
           private PDFs are queued for removal on the next scheduled run; failed

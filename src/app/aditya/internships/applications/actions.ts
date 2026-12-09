@@ -13,6 +13,8 @@ import {
   updateApplicantStatus,
 } from "@/lib/applicant-review";
 import { processConfirmation } from "@/lib/recruitment-jobs";
+import { sendApplicantReviewEmail } from "@/lib/applicant-review-email";
+import { reviewEmailRequestSchema } from "@/lib/review-email-template";
 export type ReviewResult = {
   error?: string;
   success?: string;
@@ -88,6 +90,37 @@ export async function retryApplicantEmail(
         error instanceof ReviewConflict
           ? error.message
           : "Unable to queue the email. Please try again.",
+    };
+  }
+}
+
+export async function sendApplicantReviewUpdate(
+  _: ReviewResult,
+  form: FormData,
+): Promise<ReviewResult> {
+  await requireOwner();
+  const parsed = reviewEmailRequestSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success)
+    return {
+      error: "Reload the application and review the email before sending.",
+    };
+  const { id, version, previewToken } = parsed.data;
+  try {
+    const result = await sendApplicantReviewEmail(id, version, previewToken);
+    refresh(id);
+    return result.error
+      ? { error: result.error }
+      : {
+          success:
+            "Review update accepted by the email provider. Delivery status is shown below.",
+        };
+  } catch (error) {
+    refresh(id);
+    return {
+      error:
+        error instanceof ReviewConflict
+          ? error.message
+          : "Email acceptance could not be confirmed. Refresh and check its status before retrying.",
     };
   }
 }

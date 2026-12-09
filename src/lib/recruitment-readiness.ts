@@ -1,4 +1,5 @@
 export const recruitmentRequirements = [
+  "AUTH_ENCRYPTION_KEY",
   "DATABASE_URL_POOLED",
   "BLOB_READ_WRITE_TOKEN",
   "CLOUDMERSIVE_API_KEY",

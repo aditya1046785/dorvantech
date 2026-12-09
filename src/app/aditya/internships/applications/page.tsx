@@ -14,6 +14,7 @@ import {
   type ApplicantQuery,
 } from "@/lib/applicant-schema";
 import { vacancySchema } from "@/lib/vacancy-schema";
+import { reviewEmailStateLabel } from "@/lib/recruitment-email-health";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 export default async function Applicants({
@@ -48,6 +49,16 @@ export default async function Applicants({
           createdAt: true,
           revision: { select: { content: true } },
           confirmation: { select: { status: true, deliveryStatus: true } },
+          reviewEmail: {
+            select: {
+              status: true,
+              deliveryStatus: true,
+              attempts: true,
+              createdAt: true,
+              lockedUntil: true,
+              nextAttempt: true,
+            },
+          },
         },
       });
   function pageLink(next: number) {
@@ -137,7 +148,7 @@ export default async function Applicants({
               ["Submitted applications", counts[0]],
               ["New", counts[1]],
               ["Shortlisted", counts[2]],
-              ["Emails needing review", counts[3]],
+              ["Applicants needing email review", counts[3]],
             ].map(([label, count]) => (
               <div className="adm-glass" key={label}>
                 <span>{label}</span>
@@ -161,6 +172,7 @@ export default async function Applicants({
                         <th scope="col">Submitted</th>
                         <th scope="col">Status</th>
                         <th scope="col">Confirmation email</th>
+                        <th scope="col">Review email</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -193,6 +205,14 @@ export default async function Applicants({
                               <span>
                                 {deliveryLabel(a.confirmation?.deliveryStatus)}
                               </span>
+                            </td>
+                            <td>
+                              {reviewEmailStateLabel(a.reviewEmail)}
+                              {a.reviewEmail && (
+                                <span>
+                                  {deliveryLabel(a.reviewEmail.deliveryStatus)}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         );

@@ -9,6 +9,7 @@ import {
   ApplicantDeleteForm,
   ApplicantNoteForm,
   ApplicantStatusForm,
+  ApplicantReviewEmailForm,
 } from "@/components/admin/ApplicantForms";
 import {
   adminDate,
@@ -22,6 +23,9 @@ import {
   type ApplicationAnswers,
 } from "@/lib/application-schema";
 import { vacancySchema } from "@/lib/vacancy-schema";
+import { applicantReviewEmailPreview } from "@/lib/applicant-review-email";
+import { reviewEmailRetryAllowed } from "@/lib/review-email-template";
+import { reviewEmailStateLabel } from "@/lib/recruitment-email-health";
 export const dynamic = "force-dynamic";
 export default async function ApplicantDetails({
   params,
@@ -35,7 +39,12 @@ export default async function ApplicantDetails({
   const [application, activityCount] = await Promise.all([
     db.application.findUnique({
       where: { id },
-      include: { resume: true, revision: true, confirmation: true },
+      include: {
+        resume: true,
+        revision: true,
+        confirmation: true,
+        reviewEmail: true,
+      },
     }),
     db.applicationActivity.count({ where: { applicationId: id } }),
   ]);
@@ -62,6 +71,8 @@ export default async function ApplicantDetails({
     skip: (historyPage - 1) * 20,
   });
   const email = application.confirmation;
+  const reviewEmail = application.reviewEmail;
+  const reviewPreview = applicantReviewEmailPreview(application);
   return (
     <>
       <Link href="/aditya/internships/applications">All applicants</Link>
@@ -223,12 +234,123 @@ export default async function ApplicantDetails({
         <aside>
           <section className="adm-glass">
             <h2>Review</h2>
+            <p>
+              Updating the status does not send an email. Send a review update
+              separately below.
+            </p>
             <ApplicantStatusForm
               key={`${id}-${application.version}`}
               id={id}
               status={application.status}
               version={application.version}
             />
+          </section>
+          <section className="adm-glass" id="review-email">
+            <h2>Application under review email</h2>
+            <p>
+              Send a personal application update after you begin reviewing.
+              Includes the application number and role.
+            </p>
+            {reviewEmail ? (
+              <>
+                <p>
+                  <strong>{reviewEmailStateLabel(reviewEmail)}</strong>
+                </p>
+                <p>Delivery: {deliveryLabel(reviewEmail.deliveryStatus)}</p>
+                {reviewEmail.deliveryUpdatedAt && (
+                  <p>
+                    Delivery update: {adminDate(reviewEmail.deliveryUpdatedAt)}
+                  </p>
+                )}
+                <p>
+                  First requested: {adminDate(reviewEmail.createdAt)} ·
+                  Attempts: {reviewEmail.attempts}
+                </p>
+                {reviewEmail.sentAt && (
+                  <p>Accepted: {adminDate(reviewEmail.sentAt)}</p>
+                )}
+                {reviewEmail.providerId && (
+                  <p className="applicant-break">
+                    Provider message ID: {reviewEmail.providerId}
+                  </p>
+                )}
+                {reviewEmail.lastError && (
+                  <p role="status">{reviewEmail.lastError}</p>
+                )}
+                {reviewEmailStateLabel(reviewEmail) ===
+                  "Needs provider review" && (
+                  <p>
+                    Check this message in Resend before contacting the
+                    applicant. Further sends are blocked to prevent duplicates.
+                  </p>
+                )}
+                {reviewEmailStateLabel(reviewEmail) === "Sending" && (
+                  <p>
+                    A send attempt is in progress. Refresh in a moment to check
+                    the result.
+                  </p>
+                )}
+                {reviewEmailStateLabel(reviewEmail) ===
+                  "Waiting for manual retry" && (
+                  <p>
+                    Manual retry is available after{" "}
+                    {adminDate(reviewEmail.nextAttempt)}. Refresh this page
+                    after that time. No email will be retried automatically.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p>No review email has been requested.</p>
+            )}
+            {reviewEmail?.status !== "SENT" && reviewPreview.error && (
+              <p role="status">{reviewPreview.error}</p>
+            )}
+            {reviewPreview.payload && (
+              <details>
+                <summary>
+                  {reviewEmail?.status === "SENT"
+                    ? "View sent email"
+                    : "Preview review email"}
+                </summary>
+                <dl className="applicant-email-meta">
+                  <dt>From</dt>
+                  <dd>{reviewPreview.payload.from}</dd>
+                  <dt>To</dt>
+                  <dd>{reviewPreview.payload.to}</dd>
+                  <dt>Reply to</dt>
+                  <dd>{reviewPreview.payload.reply_to}</dd>
+                  <dt>Subject</dt>
+                  <dd>{reviewPreview.payload.subject}</dd>
+                </dl>
+                <iframe
+                  className="applicant-email-preview"
+                  title="Application under review email preview"
+                  sandbox=""
+                  referrerPolicy="no-referrer"
+                  srcDoc={reviewPreview.payload.html}
+                />
+                <details>
+                  <summary>Plain-text version</summary>
+                  <pre className="applicant-email-text">
+                    {reviewPreview.payload.text}
+                  </pre>
+                </details>
+                {!reviewPreview.error &&
+                  reviewPreview.token &&
+                  (!reviewEmail || reviewEmailRetryAllowed(reviewEmail)) && (
+                    <ApplicantReviewEmailForm
+                      id={id}
+                      version={application.version}
+                      previewToken={reviewPreview.token}
+                      retry={!!reviewEmail}
+                    />
+                  )}
+              </details>
+            )}
+            <p>
+              Delivery updates come from verified Resend webhooks. Provider
+              acceptance does not guarantee inbox delivery.
+            </p>
           </section>
           <section className="adm-glass">
             <h2>Confirmation email</h2>
@@ -284,7 +406,14 @@ export default async function ApplicantDetails({
                     ? `${statusLabel(item.fromStatus ?? "")} to ${statusLabel(item.toStatus ?? "")}`
                     : item.kind === "NOTE"
                       ? "Internal note"
-                      : "Email retry"}
+                      : ((
+                          {
+                            REVIEW_EMAIL_REQUESTED: "Review email requested",
+                            REVIEW_EMAIL_ACCEPTED: "Review email accepted",
+                            REVIEW_EMAIL_FAILED:
+                              "Review email attempt unsuccessful",
+                          } as Record<string, string>
+                        )[item.kind] ?? "Email retry")}
                 </strong>
               </p>
               {item.body && <p>{item.body}</p>}
