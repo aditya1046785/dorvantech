@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { eraseApplicant } from "@/lib/applicant-retention";
 import { deletionSchema } from "@/lib/recruitment-lifecycle-schema";
 import { after } from "next/server";
-import { revalidatePath, updateTag, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
+import { revalidateRecruitmentAdmin } from "@/logic/cache";
 import { noteSchema, reviewSchema } from "@/lib/applicant-schema";
 import {
   appendApplicantNote,
@@ -21,13 +22,11 @@ export type ReviewResult = {
   version?: number;
 };
 function refresh(id: string) {
-  updateTag("admin-recruitment");
-  for (const path of [
+  revalidateRecruitmentAdmin([
     "/aditya/internships",
     "/aditya/internships/applications",
     `/aditya/internships/applications/${id}`,
-  ])
-    revalidatePath(path);
+  ]);
 }
 export async function changeApplicantStatus(
   _: ReviewResult,
@@ -78,7 +77,7 @@ export async function retryApplicantEmail(
     const emailId = await queueConfirmationRetry(id);
     after(async () => {
       await processConfirmation(emailId);
-      revalidateTag("admin-recruitment", { expire: 0 });
+      revalidateRecruitmentAdmin([], "route");
     });
     refresh(id);
     return {

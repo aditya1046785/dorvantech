@@ -2,9 +2,9 @@ import { applicationsEnabled } from "@/lib/recruitment-config";
 import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { vacancySchema } from "@/lib/vacancy-schema";
 import { VacancyForm } from "@/components/admin/VacancyForm";
+import { getVacancyById } from "@/logic/vacancies";
 export default async function EditVacancy({
   params,
 }: {
@@ -12,7 +12,7 @@ export default async function EditVacancy({
 }) {
   await requireOwner();
   const { id } = await params;
-  const vacancy = await db.vacancy.findUnique({ where: { id } });
+  const vacancy = await getVacancyById(id);
   if (!vacancy) notFound();
   return (
     <>

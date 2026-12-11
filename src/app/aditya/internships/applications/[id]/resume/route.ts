@@ -1,7 +1,7 @@
 import { session } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { assertResumeStorage, readResume } from "@/lib/resume-storage";
 import { pdfContentValid } from "@/lib/application-submission";
+import { getApplicantResumeRecord } from "@/logic/applications";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const privateHeaders = {
@@ -19,10 +19,7 @@ export async function GET(
       { status: 401, headers: privateHeaders },
     );
   const { id } = await params;
-  const applicant = await db.application.findUnique({
-    where: { id },
-    select: { resume: true, registration: true },
-  });
+  const applicant = await getApplicantResumeRecord(id);
   if (!applicant)
     return Response.json(
       { error: "Applicant not found." },

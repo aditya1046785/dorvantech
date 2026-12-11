@@ -2,8 +2,8 @@ import Form from "next/form";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import Link from "@/components/NavigationLink";
 import { session } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { contentSchema } from "@/lib/project-schema";
+import { getAdminProjectsDashboard } from "@/logic/projects";
 import { LoginForm } from "@/components/admin/Forms";
 import { GlassScene } from "@/components/admin/GlassScene";
 import { projectAction } from "./actions";
@@ -33,22 +33,7 @@ export default async function Dashboard({
       </main>
     );
   const { q = "", status = "" } = await searchParams;
-  const [all, settings] = await Promise.all([
-    db.project.findMany({
-      orderBy: [{ position: "asc" }, { id: "asc" }],
-      select: {
-        id: true,
-        slug: true,
-        status: true,
-        draft: true,
-        updatedAt: true,
-      },
-    }),
-    db.siteSettings.findUnique({
-      where: { id: "site" },
-      select: { featuredId: true },
-    }),
-  ]);
+  const { projects: all, featuredId } = await getAdminProjectsDashboard();
   const projects = all.filter(
     (p) =>
       (!status || p.status === status) &&
@@ -118,7 +103,7 @@ export default async function Dashboard({
                   </Link>
                   <p>
                     {c.category} · {p.status.toLowerCase()}
-                    {settings?.featuredId === p.id ? " · Featured" : ""}
+                    {featuredId === p.id ? " · Featured" : ""}
                   </p>
                   <small>
                     Updated{" "}

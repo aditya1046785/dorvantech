@@ -1,15 +1,15 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { contentSchema } from "@/lib/project-schema";
-import { CaseContent } from "@/components/ManagedProjects";
+import { CaseContent } from "@/components/ProjectVisuals";
+import { getAdminProjectById } from "@/logic/projects";
 export default async function Preview({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   await requireOwner();
-  const p = await db.project.findUnique({ where: { id: (await params).id } });
+  const p = await getAdminProjectById((await params).id);
   if (!p) notFound();
   return (
     <>

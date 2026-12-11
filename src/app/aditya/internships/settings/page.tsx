@@ -1,7 +1,7 @@
 import { adminDate } from "@/lib/applicant-schema";
 import Link from "@/components/NavigationLink";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { getRecruitmentPolicy } from "@/logic/recruitment-settings";
 import {
   RecruitmentSettingsForm,
   StorageCheckForm,
@@ -16,9 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function RecruitmentSettings() {
   await requireOwner();
   const readiness = recruitmentReadiness();
-  const policy = await db.recruitmentSettings.findUnique({
-    where: { id: "recruitment" },
-  });
+  const policy = await getRecruitmentPolicy();
   const days = policy?.retentionDays ?? 180;
   const { due, emailProblems, queuedDeletions, lastJob } =
     await adminRecruitmentHealth(days);

@@ -1,8 +1,8 @@
 import Link from "@/components/NavigationLink";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { contentSchema } from "@/lib/project-schema";
+import { getAdminProjectById } from "@/logic/projects";
 import { ProjectForm } from "@/components/admin/Forms";
 export default async function Edit({
   params,
@@ -11,7 +11,7 @@ export default async function Edit({
 }) {
   await requireOwner();
   const { id } = await params;
-  const p = await db.project.findUnique({ where: { id } });
+  const p = await getAdminProjectById(id);
   if (!p) notFound();
   return (
     <>

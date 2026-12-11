@@ -1,22 +1,21 @@
-import { SubmitButton } from "@/components/admin/SubmitButton";
-import { adminVacancyOptions, adminApplicantSummary } from "@/lib/admin-data";
 import Form from "next/form";
-import { deliveryLabel } from "@/lib/recruitment-lifecycle-schema";
 import Link from "@/components/NavigationLink";
-import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { ApplicantTable } from "@/components/admin/ApplicantTable";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { adminApplicantSummary, adminVacancyOptions } from "@/lib/admin-data";
 import {
-  adminDate,
   applicantFilters,
   applicationStatuses,
-  emailLabel,
   statusLabel,
   type ApplicantQuery,
 } from "@/lib/applicant-schema";
+import { requireOwner } from "@/lib/auth";
 import { vacancySchema } from "@/lib/vacancy-schema";
-import { reviewEmailStateLabel } from "@/lib/recruitment-email-health";
+import { listAdminApplications } from "@/logic/applications";
+
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
+
 export default async function Applicants({
   searchParams,
 }: {
@@ -35,32 +34,8 @@ export default async function Applicants({
   );
   const applicants = error
     ? []
-    : await db.application.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: PAGE_SIZE,
-        skip: (page - 1) * PAGE_SIZE,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          registration: true,
-          status: true,
-          createdAt: true,
-          revision: { select: { content: true } },
-          confirmation: { select: { status: true, deliveryStatus: true } },
-          reviewEmail: {
-            select: {
-              status: true,
-              deliveryStatus: true,
-              attempts: true,
-              createdAt: true,
-              lockedUntil: true,
-              nextAttempt: true,
-            },
-          },
-        },
-      });
+    : await listAdminApplications(where, page, PAGE_SIZE);
+
   function pageLink(next: number) {
     const query = new URLSearchParams({
       q,
@@ -72,6 +47,7 @@ export default async function Applicants({
     });
     return `/aditya/internships/applications?${query}`;
   }
+
   return (
     <>
       <header className="adm-heading">
@@ -158,95 +134,13 @@ export default async function Applicants({
           </div>
           <section className="adm-glass">
             <h2>Applicants</h2>
-            {applicants.length ? (
-              <>
-                <div className="applicant-table-wrap">
-                  <table className="applicant-table">
-                    <caption className="sr-only">
-                      Submitted applications matching your filters
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Applicant</th>
-                        <th scope="col">Registration / vacancy</th>
-                        <th scope="col">Submitted</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Confirmation email</th>
-                        <th scope="col">Review email</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {applicants.map((a) => {
-                        const content = vacancySchema.safeParse(
-                          a.revision.content,
-                        );
-                        return (
-                          <tr key={a.id}>
-                            <td>
-                              <Link
-                                href={`/aditya/internships/applications/${a.id}`}
-                              >
-                                {a.name}
-                              </Link>
-                              <span>{a.email}</span>
-                            </td>
-                            <td>
-                              {a.registration}
-                              <span>
-                                {content.success
-                                  ? content.data.title
-                                  : "Vacancy"}
-                              </span>
-                            </td>
-                            <td>{adminDate(a.createdAt)}</td>
-                            <td>{statusLabel(a.status)}</td>
-                            <td>
-                              {emailLabel(a.confirmation?.status)}
-                              <span>
-                                {deliveryLabel(a.confirmation?.deliveryStatus)}
-                              </span>
-                            </td>
-                            <td>
-                              {reviewEmailStateLabel(a.reviewEmail)}
-                              {a.reviewEmail && (
-                                <span>
-                                  {deliveryLabel(a.reviewEmail.deliveryStatus)}
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <nav
-                  className="applicant-pagination"
-                  aria-label="Applicant pages"
-                >
-                  {page > 1 ? (
-                    <Link href={pageLink(page - 1)}>Previous</Link>
-                  ) : (
-                    <span />
-                  )}
-                  <span>
-                    Page {page} of{" "}
-                    {Math.max(1, Math.ceil(counts[0] / PAGE_SIZE))} ·{" "}
-                    {counts[0]} applications
-                  </span>
-                  {page * PAGE_SIZE < counts[0] ? (
-                    <Link href={pageLink(page + 1)}>Next</Link>
-                  ) : (
-                    <span />
-                  )}
-                </nav>
-              </>
-            ) : (
-              <p>
-                No applications match these filters. Only completed submissions
-                appear here.
-              </p>
-            )}
+            <ApplicantTable
+              applicants={applicants}
+              page={page}
+              totalCount={counts[0]}
+              pageSize={PAGE_SIZE}
+              pageLink={pageLink}
+            />
           </section>
         </>
       )}

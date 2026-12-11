@@ -1,7 +1,7 @@
 import LegacyCase, { legacyMetadata } from "@/components/LegacyCase";
 import { notFound } from "next/navigation";
 import { publicProject } from "@/lib/projects";
-import { CaseContent } from "@/components/ManagedProjects";
+import { CaseContent } from "@/components/ProjectVisuals";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 export const revalidate = 300;

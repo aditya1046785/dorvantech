@@ -1,16 +1,11 @@
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireOwner } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { countActiveOwnerSessions } from "@/logic/auth-actions";
 import { PasswordForm } from "@/components/admin/Forms";
 import { revokeSessions } from "../actions";
 export default async function Security() {
   await requireOwner();
-  const count = await db.session.count({
-    where: {
-      expiresAt: { gt: new Date() },
-      lastSeen: { gt: new Date(new Date().getTime() - 1800000) },
-    },
-  });
+  const count = await countActiveOwnerSessions();
   return (
     <>
       <h1>Security</h1>
