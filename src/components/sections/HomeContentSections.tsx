@@ -7,7 +7,7 @@ import {
   Questions,
 } from "@/components/Experience";
 import { siteContent } from "@/content/site";
-import { Check, Code2, Layers3, Handshake } from "lucide-react";
+import { Check, Code2, Layers3, Handshake, ArrowUpRight } from "lucide-react";
 
 export function HomeHero() {
   return (
@@ -25,6 +25,14 @@ export function HomeHero() {
           <div className="hero-actions">
             <Link className="action action-primary" href="#contact">Discuss your project</Link>
             <Link className="action action-secondary" href="#work">Explore our work</Link>
+            <a
+              className="action action-secondary"
+              href="https://dawavanta.dorvantech.in"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Visit Dawavanta <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
           <p className="hero-note">Founder-led. Clear scope. A direct line to your builder.</p>
         </div>

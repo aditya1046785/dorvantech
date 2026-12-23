@@ -22,6 +22,13 @@ export function Footer() {
             <Link href="/#contact">Start a conversation</Link>
           </nav>
           <nav aria-label="Project navigation">
+            <a
+              href="https://dawavanta.dorvantech.in"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Dawavanta
+            </a>
             <Link href="/work/nirashray-foundation">Nirashray Foundation</Link>
             <Link href="/work/beats">BEATS</Link>
             <Link href="/work/ai-career-agent">AI Career Agent</Link>
