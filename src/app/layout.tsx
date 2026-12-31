@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     title: "DORVANTECH",
   },
   icons: {
-    apple: "/pwa-icon/192",
+    apple: "/apple-icon.png",
   },
   openGraph: {
     title: "DORVANTECH. — Good ideas. Great systems. Built together.",

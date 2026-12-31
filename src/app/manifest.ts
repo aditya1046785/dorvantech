@@ -8,17 +8,17 @@ export default function manifest(): MetadataRoute.Manifest {
       "Custom websites, software systems and AI-powered tools built for your business.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAFBFC",
-    theme_color: "#FAFBFC",
+    background_color: "#FBFBFD",
+    theme_color: "#FBFBFD",
     icons: [
       {
-        src: "/pwa-icon/192",
+        src: "/brand/favicon-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/pwa-icon/512",
+        src: "/brand/favicon-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

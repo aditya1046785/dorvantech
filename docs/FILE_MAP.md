@@ -47,7 +47,9 @@
 | `src/app/careers/page.tsx` | UI | 192 | Public careers listing page with reference typography and vacancy cards |
 | `src/app/globals.css` | UI | 1835 | Global site stylesheet with layered base resets and legacy/admin rules |
 | `src/app/reference.css` | UI | 126 | Reference design system reveal/motion animations and scrollbar polish |
-| `src/app/icon.svg` | UI | 13 | SVG favicon for the site |
+| `src/app/apple-icon.png` | UI | — | 180x180 Apple touch icon generated from brand logo |
+| `src/app/favicon.ico` | UI | — | Multi-size (16/32/48) ICO favicon generated from brand logo |
+| `src/app/icon.png` | UI | — | 512x512 transparent PNG favicon generated from brand logo |
 | `src/app/layout.tsx` | UI | 97 | Root Next.js layout loading `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` |
 | `src/app/loading.tsx` | UI | 11 | Root loading fallback |
 | `src/app/manifest.ts` | Config | 29 | Web App Manifest for installable PWA support |
