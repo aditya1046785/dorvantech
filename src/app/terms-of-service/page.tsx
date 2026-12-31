@@ -27,7 +27,7 @@ const sections = [
 ];
 
 export default function TermsOfServicePage() {
-  return <><Header /><main id="main" className="container min-h-screen py-16 md:py-24">
+  return <><Header /><main id="main" className="container min-h-screen pt-[116px] pb-20">
     <div className="mx-auto max-w-[780px]">
       <p className="t-caption uppercase tracking-[0.14em] text-slate">DORVANTECH · Legal</p>
       <h1 className="t-h2 mt-4">Terms of Service</h1>

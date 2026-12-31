@@ -1,48 +1,65 @@
-import { Suspense } from "react";
-import { VacanciesSection } from "@/components/VacanciesSection";
-import { ManagedProjects } from "@/components/ManagedProjects";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { InquiryProvider } from "@/components/InquiryContext";
-import {
-  HomeCapabilities,
-  HomeClosing,
-  HomeHero,
-} from "@/components/sections/HomeContentSections";
+import { publicProjects } from "@/lib/projects";
+import { publicVacancies } from "@/lib/vacancies";
+import { isDatabaseUnavailable } from "@/lib/database-errors";
+import { CASE_STUDIES, type CaseStudy } from "@/content/home-work";
+import { HomeExperience } from "@/components/home/HomeExperience";
 
 // Prerender once per deployment, then serve cached HTML/RSC on Vercel.
 // Admin mutations already invalidate "/". The interval also refreshes vacancy
 // deadlines and database changes made outside the admin, on the next visit.
 export const revalidate = 300;
 
-export default function HomePage() {
+async function loadProjectsForHome() {
+  try {
+    return await publicProjects();
+  } catch (error) {
+    if (process.env.NODE_ENV !== "production" && isDatabaseUnavailable(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function mergePublishedProjects(
+  dbProjects: Awaited<ReturnType<typeof publicProjects>>,
+): CaseStudy[] {
+  if (!dbProjects?.length) return CASE_STUDIES;
+  const bySlug = new Map(dbProjects.map((p) => [p.slug, p]));
+
+  return CASE_STUDIES.map((base) => {
+    const match = base.slug ? bySlug.get(base.slug) : undefined;
+    if (!match) return base;
+    return {
+      ...base,
+      title: match.content.title,
+      shortDescription: match.content.summary,
+      url: match.content.url || base.url,
+      stack: match.content.tags.length ? match.content.tags : base.stack,
+    };
+  });
+}
+
+export default async function HomePage() {
+  const requireDb = process.env.NODE_ENV === "production";
+  const [dbProjects, dbVacancies] = await Promise.all([
+    loadProjectsForHome(),
+    publicVacancies(requireDb),
+  ]);
+
+  const allCaseStudies = mergePublishedProjects(dbProjects);
+  const featuredProjects = allCaseStudies.slice(0, 2);
+  const totalProjectCount = dbProjects?.length ?? CASE_STUDIES.length;
+  const vacancies = {
+    configured: dbVacancies !== null,
+    openCount: dbVacancies?.filter((v) => v.open).length ?? 0,
+  };
+
   return (
-    <InquiryProvider>
-      <Header />
-      <main id="main">
-        <HomeHero />
-        <Suspense
-          fallback={
-            <section id="work" className="section-wrap section-space" aria-busy="true">
-              <p role="status">Loading selected work…</p>
-            </section>
-          }
-        >
-          <ManagedProjects />
-        </Suspense>
-        <HomeCapabilities />
-        <Suspense
-          fallback={
-            <section id="vacancies" className="section-wrap section-space" aria-busy="true">
-              <p role="status">Loading opportunities…</p>
-            </section>
-          }
-        >
-          <VacanciesSection />
-        </Suspense>
-        <HomeClosing />
-      </main>
-      <Footer />
-    </InquiryProvider>
+    <HomeExperience
+      featuredProjects={featuredProjects}
+      allCaseStudies={allCaseStudies}
+      totalProjectCount={totalProjectCount}
+      vacancies={vacancies}
+    />
   );
 }

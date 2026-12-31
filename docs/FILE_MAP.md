@@ -8,6 +8,7 @@
 | `eslint.config.mjs` | Config | 18 | ESLint flat config extending Next.js core-web-vitals and TypeScript |
 | `postcss.config.mjs` | Config | 7 | PostCSS Tailwind plugin configuration |
 | `prisma/schema.prisma` | DB | 197 | PostgreSQL Prisma schema for projects, vacancies, applications, emails, and auth |
+| `public/sw.js` | Config | 45 | Network-first PWA service worker bypassing `/aditya`, `/api`, and `/apply` |
 | `scripts/resume-scanner.py` | Logic | 81 | Local Python PDF scanner script for resume validation |
 | `scripts/seed-projects.ts` | DB | 62 | CLI script seeding initial portfolio projects into PostgreSQL |
 | `scripts/setup-owner.ts` | DB | 107 | CLI script provisioning owner credentials, TOTP secret, and recovery codes |
@@ -37,36 +38,57 @@
 | `src/app/api/internal/recruitment-jobs/route.ts` | API | 22 | Bearer-authenticated POST cron endpoint running background recruitment jobs |
 | `src/app/api/webhooks/resend/route.ts` | API | 58 | Svix-verified POST webhook recording Resend email delivery events |
 | `src/app/careers/[slug]/apply/loading.tsx` | UI | 5 | Loading fallback for vacancy application page |
-| `src/app/careers/[slug]/apply/page.tsx` | UI | 56 | Public/preview vacancy application page rendering `ApplicationSession` |
-| `src/app/careers/[slug]/page.tsx` | UI | 166 | Public vacancy detail page with role info and apply link |
-| `src/app/careers/error.tsx` | UI | 5 | Error boundary for `/careers` routes |
-| `src/app/careers/layout.tsx` | UI | 5 | Layout wrapper for `/careers` routes |
+| `src/app/careers/[slug]/apply/page.tsx` | UI | 66 | Public/preview vacancy application page redesigned in reference style |
+| `src/app/careers/[slug]/page.tsx` | UI | 146 | Public vacancy detail page with alabaster facts card and `VacancyApplyCard` |
+| `src/app/careers/error.tsx` | UI | 37 | Reference-styled error boundary for `/careers` routes |
+| `src/app/careers/layout.tsx` | UI | 16 | Layout wrapper for `/careers` routes with shared `Header` and `Footer` |
 | `src/app/careers/loading.tsx` | UI | 5 | Loading fallback for `/careers` routes |
-| `src/app/careers/not-found.tsx` | UI | 4 | Not-found page for missing vacancies |
-| `src/app/careers/page.tsx` | UI | 110 | Public careers listing page for open/closed vacancies |
-| `src/app/globals.css` | UI | 1820 | Global site stylesheet, typography, animations, and section styles |
+| `src/app/careers/not-found.tsx` | UI | 25 | Reference-styled not-found page for missing vacancies |
+| `src/app/careers/page.tsx` | UI | 192 | Public careers listing page with reference typography and vacancy cards |
+| `src/app/globals.css` | UI | 1835 | Global site stylesheet with layered base resets and legacy/admin rules |
+| `src/app/reference.css` | UI | 126 | Reference design system reveal/motion animations and scrollbar polish |
 | `src/app/icon.svg` | UI | 13 | SVG favicon for the site |
-| `src/app/layout.tsx` | UI | 70 | Root Next.js layout with fonts, metadata, and `InquiryProvider` |
+| `src/app/layout.tsx` | UI | 97 | Root Next.js layout loading `Plus Jakarta Sans`, `DM Sans`, and `JetBrains Mono` |
 | `src/app/loading.tsx` | UI | 11 | Root loading fallback |
+| `src/app/manifest.ts` | Config | 29 | Web App Manifest for installable PWA support |
 | `src/app/opengraph-image.tsx` | UI | 66 | Dynamic Open Graph image generator |
-| `src/app/page.tsx` | UI | 48 | Main homepage assembling hero, work, capabilities, vacancies, and closing |
+| `src/app/page.tsx` | UI | 52 | Main ISR homepage loading live DB projects/vacancies into `HomeExperience` |
 | `src/app/privacy-policy/page.tsx` | UI | 247 | Static privacy policy page |
+| `src/app/pwa-icon/[size]/route.tsx` | UI | 38 | Dynamic 192px/512px PNG icon route for PWA manifest and Apple touch icon |
 | `src/app/robots.ts` | Config | 11 | Dynamic `robots.txt` metadata route |
 | `src/app/sitemap.ts` | Config | 18 | Dynamic `sitemap.xml` combining static routes, projects, and vacancies |
 | `src/app/terms-of-service/page.tsx` | UI | 43 | Static terms of service page |
 | `src/app/work/[slug]/page.tsx` | UI | 42 | Public case study page for a published project |
 | `src/app/work/loading.tsx` | UI | 5 | Loading fallback for `/work` routes |
-| `src/app/work/page.tsx` | UI | 52 | Public portfolio index listing all published projects |
-| `src/components/ApplicationSession.tsx` | UI | 153 | Multi-step client application form delegating state to `useApplicationSession` |
+| `src/app/work/page.tsx` | UI | 165 | Reference-styled public portfolio archive listing published projects |
+| `src/components/ApplicationSession.tsx` | UI | 191 | Multi-step client application form redesigned in reference card style |
 | `src/components/Button.tsx` | UI | 50 | Reusable styled button/link component |
 | `src/components/Experience.tsx` | UI | 176 | Client experience wrapper managing scroll/reveal and inquiry modal state |
 | `src/components/Faq.tsx` | UI | 53 | Interactive FAQ accordion component |
 | `src/components/FlowDiagram.tsx` | UI | 68 | Visual workflow diagram component |
-| `src/components/Footer.tsx` | UI | 41 | Site footer with navigation and legal links |
-| `src/components/Header.tsx` | UI | 77 | Site header with navigation and mobile menu |
+| `src/components/Footer.tsx` | UI | 160 | Obsidian reference footer with closing CTA, live nav, projects, and wordmark |
+| `src/components/FooterWordmark.tsx` | UI | 80 | Client monumental blended `DORVANTECH.` footer wordmark with cursor glow |
+| `src/components/Header.tsx` | UI | 140 | Fixed reference header with scroll progress bar, route-aware nav, and Vacancies |
+| `src/components/careers/VacancyApplyCard.tsx` | UI | 99 | Obsidian apply card and owner readiness diagnostics for `/careers/[slug]` |
+| `src/components/home/AboutSection.tsx` | UI | 138 | Obsidian audiences, guarantees, and live `/careers` vacancies banner |
+| `src/components/home/CapabilitiesExplorer.tsx` | UI | 188 | Obsidian 7-capability tablist with 3D glass stack detail panel |
+| `src/components/home/CaseStudyModal.tsx` | UI | 153 | Interactive case study modal with next cycling and `/work/[slug]` link |
+| `src/components/home/ChapterShowcase.tsx` | UI | 137 | Capabilities marquee and 4 sticky color-blocked studio chapters |
+| `src/components/home/ContactFormFields.tsx` | UI | 193 | Reference contact form inputs, honeypot, need chips, and error states |
+| `src/components/home/ContactReceipt.tsx` | UI | 57 | Confirmation receipt displayed after successful `/api/inquiry` submission |
+| `src/components/home/ContactSection.tsx` | UI | 190 | Reference contact section wired to `POST /api/inquiry` with anti-bot checks |
+| `src/components/home/EngagementSection.tsx` | UI | 76 | Warm alabaster 3-track Build & Care engagement model section |
+| `src/components/home/FaqSection.tsx` | UI | 83 | Split-column reference FAQ accordion section |
+| `src/components/home/HeroGateway.tsx` | UI | 104 | Interactive 3-card System Gateway and readout bar below the hero |
+| `src/components/home/HeroSection.tsx` | UI | 164 | Reference hero with atmospheric drift and parallax sculpture showcase |
+| `src/components/home/HomeExperience.tsx` | UI | 101 | Client orchestrator wiring homepage sections, modal, and prefill state |
+| `src/components/home/ProcessSection.tsx` | UI | 151 | Interactive 5-stage horizontal process stepper with progress track |
+| `src/components/home/WorkCardContent.tsx` | UI | 170 | Shared card content renderer for desktop pinned and mobile snap work cards |
+| `src/components/home/WorkSection.tsx` | UI | 199 | Pinned horizontal scroll / mobile snap Selected Work showcase linked to `/work` |
 | `src/components/InquiryContext.tsx` | UI | 27 | React context for opening/prefilling the inquiry modal |
 | `src/components/InquiryFields.tsx` | UI | 65 | Success panel and service selection chips for `InquiryForm` |
 | `src/components/InquiryForm.tsx` | UI | 164 | Client contact inquiry form delegating state/validation to `useInquiryForm` |
+| `src/components/InstallAppButton.tsx` | UI | 45 | Client PWA install button listening for `beforeinstallprompt` |
 | `src/components/LegacyCase.tsx` | UI | 110 | Fallback static case study renderer when DB is unconfigured |
 | `src/components/LegacyWork.tsx` | UI | 81 | Fallback static portfolio section when DB is unconfigured |
 | `src/components/LifecycleSheet.tsx` | UI | 124 | Visual lifecycle sheet component |
@@ -76,6 +98,7 @@
 | `src/components/ProcessList.tsx` | UI | 93 | Process steps list component |
 | `src/components/ProductVisual.tsx` | UI | 106 | Product mockup visual component for case studies |
 | `src/components/ProjectVisuals.tsx` | UI | 159 | Project code/illustration visual (`CodeVisual`) and case study body (`CaseContent`) |
+| `src/components/PwaRegistrar.tsx` | UI | 13 | Client service worker registrar mounting `/sw.js` |
 | `src/components/RequirementsSheet.tsx` | UI | 39 | Visual requirements sheet component |
 | `src/components/ResponsibilityLine.tsx` | UI | 124 | Visual responsibility line component |
 | `src/components/SchematicFrame.tsx` | UI | 47 | Schematic frame visual wrapper |
@@ -104,8 +127,9 @@
 | `src/components/admin/SubmitButton.tsx` | UI | 22 | Form submit button using `useFormStatus` pending state |
 | `src/components/admin/VacancyForm.tsx` | UI | 128 | Client form for creating/editing/publishing vacancies |
 | `src/components/admin/VacancyFormFields.tsx` | UI | 95 | Field definitions and input/select sections for `VacancyForm` |
-| `src/components/application/ApplicationReviewStep.tsx` | UI | 80 | Review and consent step for `ApplicationSession` |
-| `src/components/application/ApplicationSteps.tsx` | UI | 148 | Receipt, question, and résumé upload steps for `ApplicationSession` |
+| `src/components/application/ApplicationProgressHeader.tsx` | UI | 70 | Preview notice, role header, and progress bar for `ApplicationSession` |
+| `src/components/application/ApplicationReviewStep.tsx` | UI | 132 | Reference-styled review and consent step for `ApplicationSession` |
+| `src/components/application/ApplicationSteps.tsx` | UI | 199 | Reference-styled receipt, question, and PDF upload steps |
 | `src/components/sections/Audiences.tsx` | UI | 37 | Homepage audiences section highlighting target client profiles |
 | `src/components/sections/Contact.tsx` | UI | 49 | Homepage contact section hosting the inquiry form |
 | `src/components/sections/FaqSection.tsx` | UI | 22 | Homepage FAQ section wrapping the `Faq` accordion |
@@ -114,9 +138,20 @@
 | `src/components/sections/Partnership.tsx` | UI | 46 | Homepage partnership model section |
 | `src/components/sections/Principles.tsx` | UI | 37 | Homepage engineering principles section |
 | `src/components/sections/Process.tsx` | UI | 16 | Homepage delivery process section |
+| `src/components/sections/ProductSpotlight.tsx` | UI | 53 | Dedicated Dawavanta product spotlight section linking to `dawavanta.dorvantech.in` |
 | `src/components/sections/Services.tsx` | UI | 23 | Homepage services section wrapping `ServicesAccordion` |
 | `src/components/sections/Work.tsx` | UI | 75 | Homepage work section rendering `ManagedProjects` or `LegacyWork` |
+| `src/content/home-capabilities.ts` | Config | 172 | Reference capabilities catalog, layer artwork metadata, and need mapping |
+| `src/content/home-delivery.ts` | Config | 125 | Engagement tracks, target audience groups, and guarantees copy |
+| `src/content/home-faq-contact.ts` | Config | 85 | FAQ items, inquiry need options mapped to API keys, and timelines |
+| `src/content/home-layers.ts` | Config | 174 | System layers, color-blocked chapters, and marquee phrases |
+| `src/content/home-process.ts` | Config | 109 | Interactive 5-step delivery process copy |
+| `src/content/home-work-themes.ts` | Config | 69 | Card color themes and `Explore more projects` gallery card config |
+| `src/content/home-work.ts` | Config | 145 | Featured and archive case study records with studio photography paths |
 | `src/content/site.ts` | Config | 552 | Static marketing copy, services, FAQs, and legacy case study data |
+| `src/hooks/useReveal.ts` | UI | 63 | Scroll reveal IntersectionObserver and header scroll-metrics hooks |
+| `src/lib/carousel-scroll.ts` | Logic | 102 | Pure scroll-progress math for the pinned horizontal work stage |
+| `src/lib/home-inquiry.ts` | Logic | 62 | Pure inquiry validation, need toggle, and read-progress helpers |
 | `src/hooks/useApplicationSession.ts` | UI | 196 | Multi-step application state, draft persistence, and submission hook |
 | `src/hooks/useInView.ts` | UI | 61 | IntersectionObserver hook for scroll-triggered animations |
 | `src/hooks/useInquiryForm.ts` | UI | 141 | Contact inquiry form state, validation, and submission hook |

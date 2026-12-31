@@ -33,7 +33,7 @@ export default async function Case({
   return (
     <>
       <Header />
-      <main id="main">
+      <main id="main" className="pt-[72px]">
         <CaseContent content={p.content} />
       </main>
       <Footer />

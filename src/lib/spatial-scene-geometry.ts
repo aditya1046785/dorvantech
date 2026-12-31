@@ -5,35 +5,35 @@ export function buildSpatialGeometry(THREE: typeof ThreeNs) {
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   camera.position.set(8, 7, 10);
   camera.lookAt(0, 0, 0);
-  scene.add(new THREE.AmbientLight(0xb9d5ff, 2.5));
+  scene.add(new THREE.AmbientLight(0xffffff, 2.2));
 
-  const key = new THREE.DirectionalLight(0xdceaff, 5);
-  key.position.set(3, 8, 5);
+  const key = new THREE.DirectionalLight(0xf8fafc, 3.2);
+  key.position.set(4, 9, 6);
   scene.add(key);
 
-  const rim = new THREE.PointLight(0x3478ff, 70);
-  rim.position.set(-3, 2, -2);
+  const rim = new THREE.DirectionalLight(0x3157d5, 1.4);
+  rim.position.set(-5, 3, -4);
   scene.add(rim);
 
   const system = new THREE.Group();
   scene.add(system);
   const panels: ThreeNs.Mesh[] = [];
   const baseMaterial = new THREE.MeshStandardMaterial({
-    color: 0x182d50,
-    metalness: 0.5,
-    roughness: 0.35,
+    color: 0xf1f5f9,
+    metalness: 0.08,
+    roughness: 0.45,
   });
   const blue = new THREE.MeshStandardMaterial({
-    color: 0x508eff,
-    emissive: 0x1957da,
-    emissiveIntensity: 0.7,
-    metalness: 0.3,
-    roughness: 0.3,
+    color: 0x3157d5,
+    emissive: 0x1d4ed8,
+    emissiveIntensity: 0.25,
+    metalness: 0.15,
+    roughness: 0.35,
   });
   const pale = new THREE.MeshStandardMaterial({
-    color: 0x8eb3e8,
-    metalness: 0.2,
-    roughness: 0.4,
+    color: 0xcbd5e1,
+    metalness: 0.08,
+    roughness: 0.5,
   });
 
   function box(
@@ -58,7 +58,7 @@ export function buildSpatialGeometry(THREE: typeof ThreeNs) {
     panel.add(
       new THREE.LineSegments(
         new THREE.EdgesGeometry(panel.geometry),
-        new THREE.LineBasicMaterial({ color: i === 2 ? 0x71acff : 0x35577d }),
+        new THREE.LineBasicMaterial({ color: i === 2 ? 0x3157d5 : 0x94a3b8 }),
       ),
     );
     for (let j = 0; j < 3; j++) {
@@ -78,11 +78,11 @@ export function buildSpatialGeometry(THREE: typeof ThreeNs) {
     new THREE.Vector3(3.1, 0.7, 0.8),
     new THREE.Vector3(2.7, 1.35, 0.8),
   ]);
-  system.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.018, 6, false), blue));
-  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), blue);
+  system.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.02, 6, false), blue));
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), blue);
   system.add(pulse);
 
-  const grid = new THREE.GridHelper(16, 24, 0x233a58, 0x14243c);
+  const grid = new THREE.GridHelper(16, 24, 0xcbd5e1, 0xe2e8f0);
   grid.position.y = -2.1;
   scene.add(grid);
 
